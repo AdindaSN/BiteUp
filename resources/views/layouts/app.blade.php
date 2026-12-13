@@ -245,7 +245,18 @@
                                     <span class="sidebar-label transition-opacity duration-200">Daftar Wilayah</span>
                                 </a>
                             @endif
-
+                            
+                            @if(Route::has('master-indikator.index'))
+                                <a href="{{ route('master-indikator.index') }}"
+                                   title="Daftar Indikator"
+                                   class="sidebar-nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium {{ request()->routeIs('master-indikator.*') ? 'is-active bg-[#527653] text-white shadow-sm' : 'text-emerald-100/90 hover:bg-white/10 hover:text-white' }}">
+                                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                    <span class="sidebar-label transition-opacity duration-200">Daftar Indikator</span>
+                                </a>
+                            @endif
+                            
                             @if(Route::has('indikator-wilayah.index'))
                                 <a href="{{ route('indikator-wilayah.index') }}"
                                    title="Indikator Wilayah"
