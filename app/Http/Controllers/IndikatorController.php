@@ -134,4 +134,76 @@ class IndikatorController extends Controller
             ->route('master-indikator.index')
             ->with('success', 'Indikator "' . $validated['nama_indikator'] . '" (' . $validated['kode'] . ') berhasil ditambahkan.');
     }
+
+    public function edit(Indikator $indikator)
+    {
+        $daftarDimensi = $this->getDaftarDimensi();
+        return view('indikator.edit', compact('indikator', 'daftarDimensi'));
+    }
+
+    public function update(Request $request, Indikator $indikator)
+    {
+        $request->merge([
+            'kode' => strtoupper(trim((string) $request->input('kode'))),
+            'nama_indikator' => trim((string) $request->input('nama_indikator')),
+            'dimensi' => trim((string) $request->input('dimensi')),
+            'satuan' => trim((string) $request->input('satuan')),
+        ]);
+
+        $validated = $request->validate([
+            'kode' => [
+                'required',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) use ($indikator) {
+                    $exists = Indikator::where('id_indikator', '!=', $indikator->id_indikator)
+                        ->whereRaw('LOWER(kode) = ?', [mb_strtolower($value)])
+                        ->exists();
+                    if ($exists) {
+                        $fail('Kode indikator "' . $value . '" sudah digunakan oleh indikator lain.');
+                    }
+                },
+            ],
+            'nama_indikator' => [
+                'required',
+                'string',
+                'max:255',
+                function ($attribute, $value, $fail) use ($indikator) {
+                    $exists = Indikator::where('id_indikator', '!=', $indikator->id_indikator)
+                        ->whereRaw('LOWER(nama_indikator) = ?', [mb_strtolower($value)])
+                        ->exists();
+                    if ($exists) {
+                        $fail('Nama indikator "' . $value . '" sudah digunakan oleh indikator lain.');
+                    }
+                },
+            ],
+            'dimensi' => ['required', 'string', 'max:100'],
+            'satuan' => ['required', 'string', 'max:50'],
+            'bobot' => ['required', 'numeric', 'min:0', 'max:100'],
+            'status_aktif' => ['nullable', 'boolean'],
+        ], [
+            'kode.required' => 'Kode indikator wajib diisi dan tidak boleh dikosongkan.',
+            'kode.max' => 'Kode indikator maksimal 20 karakter.',
+            'nama_indikator.required' => 'Nama indikator wajib diisi dan tidak boleh dikosongkan.',
+            'dimensi.required' => 'Kategori / dimensi indikator wajib dipilih.',
+            'satuan.required' => 'Satuan indikator wajib diisi dan tidak boleh dikosongkan.',
+            'bobot.required' => 'Bobot indikator wajib diisi dan tidak boleh dikosongkan.',
+            'bobot.numeric' => 'Bobot indikator harus berupa angka.',
+            'bobot.min' => 'Bobot indikator tidak boleh kurang dari 0.',
+            'bobot.max' => 'Bobot indikator maksimal 100.',
+        ]);
+
+        $indikator->update([
+            'kode' => $validated['kode'],
+            'nama_indikator' => $validated['nama_indikator'],
+            'dimensi' => $validated['dimensi'],
+            'satuan' => $validated['satuan'],
+            'bobot' => $validated['bobot'],
+            'status_aktif' => $request->boolean('status_aktif'),
+        ]);
+
+        return redirect()
+            ->route('master-indikator.index')
+            ->with('success', 'Data indikator "' . $validated['nama_indikator'] . '" (' . $validated['kode'] . ') berhasil diperbarui.');
+    }
 }
