@@ -16,5 +16,16 @@ class Indikator extends Model
         'dimensi',
         'satuan',
         'bobot',
+        'status_aktif',
     ];
+
+    protected $casts = [
+        'bobot' => 'decimal:2',
+        'status_aktif' => 'boolean',
+    ];
+
+    public function dataIndikator()
+    {
+        return $this->hasMany(DataIndikator::class, 'id_indikator', 'id_indikator');
+    }
 }
