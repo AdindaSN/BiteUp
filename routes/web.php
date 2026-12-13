@@ -333,6 +333,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/master-indikator', [IndikatorController::class, 'store'])
             ->name('master-indikator.store');
 
+        // PBI-022: Perbarui Master Indikator
+        Route::get('/master-indikator/{indikator}/edit', [IndikatorController::class, 'edit'])
+            ->name('master-indikator.edit');
+        Route::put('/master-indikator/{indikator}', [IndikatorController::class, 'update'])
+            ->name('master-indikator.update');
+
         // PBI-005 & PBI-006: Data Wilayah & FSVA
         Route::get('/data-wilayah', [DataWilayahFsvaController::class, 'index'])
             ->name('data-wilayah.index');
