@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Http\Controllers\PrioritasWilayahController;
 use App\Http\Controllers\HasilIdentifikasiController;
 use App\Http\Controllers\WilayahController;
+use App\Http\Controllers\IndikatorController;
 use App\Http\Controllers\DataWilayahFsvaController;
 
 // Halaman utama (Landing Page Publik BiteUp)
@@ -321,6 +322,10 @@ Route::middleware('auth')->group(function () {
             ->name('wilayah.update');
         Route::delete('/wilayah/{wilayah}', [WilayahController::class, 'destroy'])
             ->name('wilayah.destroy');
+
+        // PBI-020: Daftar Master Indikator Ketahanan Pangan & Gizi
+        Route::get('/master-indikator', [IndikatorController::class, 'index'])
+            ->name('master-indikator.index');
 
         // PBI-005 & PBI-006: Data Wilayah & FSVA
         Route::get('/data-wilayah', [DataWilayahFsvaController::class, 'index'])
