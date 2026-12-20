@@ -92,7 +92,7 @@ class PerencanaanProgramController extends Controller
             'target_jumlah' => ['nullable', 'integer', 'min:1'],
             'tanggal_mulai' => ['required', 'date'],
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
-            'status' => ['required', 'string', 'in:Draft,Aktif'],
+            'status' => ['required', 'string', 'in:Draft,Dalam Proses,Disetujui'],
             'deskripsi' => ['nullable', 'string', 'max:1000'],
         ], [
             'nama_program.required' => 'Nama program wajib diisi.',
@@ -101,10 +101,9 @@ class PerencanaanProgramController extends Controller
             'tanggal_mulai.required' => 'Tanggal mulai wajib diisi.',
             'tanggal_selesai.after_or_equal' => 'Tanggal selesai harus sama atau setelah tanggal mulai.',
             'status.required' => 'Status perencanaan wajib dipilih.',
-            'status.in' => 'Status perencanaan harus Draft atau Aktif.',
+            'status.in' => 'Status perencanaan harus Draft, Dalam Proses, atau Disetujui.',
         ]);
 
-        // Validasi server-side PBI-030: pastikan kelompok sasaran sesuai dengan wilayah yang dipilih
         if (!empty($validated['id_kelompok'])) {
             $kelompok = KelompokSasaran::find($validated['id_kelompok']);
             if ($kelompok && (int) $kelompok->id_wilayah !== (int) $validated['id_wilayah']) {
@@ -156,6 +155,23 @@ class PerencanaanProgramController extends Controller
     }
 
     /**
+     * Detail rencana program bantuan (lihat data).
+     */
+    public function show(int $id): View
+    {
+        $program = Program::with([
+            'jenisBantuan',
+            'wilayah',
+            'user',
+            'programSasaran.kelompokSasaran.jenisKelompok',
+        ])->findOrFail($id);
+
+        return view('perencanaan-program.show', [
+            'program' => $program,
+        ]);
+    }
+
+    /**
      * Form edit rencana program (PBI-030 & PBI-031).
      */
     public function edit(int $id): View
@@ -176,7 +192,7 @@ class PerencanaanProgramController extends Controller
     }
 
     /**
-     * Perbarui rencana program & status Draft/Aktif (PBI-030 & PBI-031).
+     * Perbarui rencana program & status Draft / Dalam Proses / Disetujui (PBI-030 & PBI-031).
      */
     public function update(Request $request, int $id): RedirectResponse
     {
@@ -190,7 +206,7 @@ class PerencanaanProgramController extends Controller
             'target_jumlah' => ['nullable', 'integer', 'min:1'],
             'tanggal_mulai' => ['required', 'date'],
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
-            'status' => ['required', 'string', 'in:Draft,Aktif'],
+            'status' => ['required', 'string', 'in:Draft,Dalam Proses,Disetujui'],
             'deskripsi' => ['nullable', 'string', 'max:1000'],
         ], [
             'nama_program.required' => 'Nama program wajib diisi.',
@@ -199,10 +215,9 @@ class PerencanaanProgramController extends Controller
             'tanggal_mulai.required' => 'Tanggal mulai wajib diisi.',
             'tanggal_selesai.after_or_equal' => 'Tanggal selesai harus sama atau setelah tanggal mulai.',
             'status.required' => 'Status perencanaan wajib dipilih.',
-            'status.in' => 'Status perencanaan harus Draft atau Aktif.',
+            'status.in' => 'Status perencanaan harus Draft, Dalam Proses, atau Disetujui.',
         ]);
 
-        // Validasi server-side PBI-030: pastikan kelompok sasaran sesuai dengan wilayah yang dipilih
         if (!empty($validated['id_kelompok'])) {
             $kelompok = KelompokSasaran::find($validated['id_kelompok']);
             if ($kelompok && (int) $kelompok->id_wilayah !== (int) $validated['id_wilayah']) {
@@ -299,7 +314,6 @@ class PerencanaanProgramController extends Controller
                 'updated_at' => now(),
             ];
 
-            // Filter otomatis hanya kolom yang benar-benar ada di tabel audit_log
             $columns = Schema::getColumnListing('audit_log');
             $filtered = array_intersect_key($data, array_flip($columns));
 

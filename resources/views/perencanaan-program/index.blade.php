@@ -94,11 +94,12 @@
                         </select>
                     </div>
 
-                    <div class="w-full sm:w-40">
+                    <div class="w-full sm:w-44">
                         <select name="status" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#10B981]">
                             <option value="">-- Status --</option>
                             <option value="Draft" @selected(($status ?? '') == 'Draft')>Draft</option>
-                            <option value="Aktif" @selected(($status ?? '') == 'Aktif')>Aktif</option>
+                            <option value="Dalam Proses" @selected(($status ?? '') == 'Dalam Proses')>Dalam Proses</option>
+                            <option value="Disetujui" @selected(($status ?? '') == 'Disetujui')>Disetujui</option>
                         </select>
                     </div>
 
@@ -126,12 +127,12 @@
                 <thead class="bg-gray-50/75 text-xs uppercase font-semibold text-gray-500 border-b border-gray-200">
                     <tr>
                         <th class="py-3.5 px-4 w-14 text-center">No</th>
-                        <th class="py-3.5 px-4">Nama Program</th>
+                        <th class="py-3.5 px-4">Program</th>
                         <th class="py-3.5 px-4">Wilayah</th>
                         <th class="py-3.5 px-4">Kelompok Sasaran</th>
                         <th class="py-3.5 px-4">Rencana Kegiatan</th>
                         <th class="py-3.5 px-4 text-center">Status</th>
-                        <th class="py-3.5 px-4 text-center w-28">Aksi</th>
+                        <th class="py-3.5 px-4 text-center w-36">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -141,7 +142,8 @@
                             $namaKelompok = $sasaranUtama?->kelompokSasaran?->jenisKelompok?->nama_jenis ?? '-';
                             $badgeClass = match($program->status) {
                                 'Draft' => 'bg-amber-100 text-amber-800 border-amber-200',
-                                'Aktif' => 'bg-[#D1FAE5] text-[#065F46] border-emerald-200',
+                                'Dalam Proses' => 'bg-blue-100 text-blue-800 border-blue-200',
+                                'Disetujui' => 'bg-[#D1FAE5] text-[#065F46] border-emerald-200',
                                 default => 'bg-gray-100 text-gray-800 border-gray-200',
                             };
                         @endphp
@@ -170,11 +172,22 @@
                             </td>
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                 <div class="inline-flex items-center gap-1.5">
+                                    <!-- Lihat Detail -->
+                                    <a href="{{ route('perencanaan-program.show', $program->id_program) }}" class="p-1.5 text-gray-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors" title="Lihat Detail">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                        </svg>
+                                    </a>
+
+                                    <!-- Edit -->
                                     <a href="{{ route('perencanaan-program.edit', $program->id_program) }}" class="p-1.5 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors" title="Edit">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                         </svg>
                                     </a>
+
+                                    <!-- Hapus -->
                                     <form action="{{ route('perencanaan-program.destroy', $program->id_program) }}" method="POST" onsubmit="return confirm('Hapus rencana program ini?')">
                                         @csrf
                                         @method('DELETE')
