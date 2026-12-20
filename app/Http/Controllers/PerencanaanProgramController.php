@@ -51,7 +51,7 @@ class PerencanaanProgramController extends Controller
             $query->where('id_wilayah', $request->input('id_wilayah'));
         }
 
-        $programs = $query->orderBy('created_at', 'desc')->get();
+        $programs = $query->orderBy('created_at', 'desc')->paginate(10)->withQueryString();
         $wilayahList = Wilayah::orderBy('provinsi', 'asc')->get();
 
         return view('perencanaan-program.index', [

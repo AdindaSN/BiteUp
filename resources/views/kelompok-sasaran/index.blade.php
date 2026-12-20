@@ -53,7 +53,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
+            gap: 16px;
             flex-wrap: wrap;
             margin-bottom: 18px;
         }
@@ -62,17 +62,20 @@
             align-items: center;
             gap: 10px;
             flex-wrap: wrap;
-            flex: 1;
-            min-width: 260px;
+            flex: 1 1 auto;
+            min-width: 0;
         }
         .ks-select {
-            padding: 9px 12px;
-            font-size: 13.5px;
+            height: 38px;
+            padding: 0 12px;
+            font-size: 13px;
             color: #1f2937;
             border: 1px solid #d1d5db;
             border-radius: 10px;
             background-color: #fff;
             cursor: pointer;
+            min-width: 155px;
+            max-width: 210px;
         }
         .ks-select:focus {
             outline: none;
@@ -80,21 +83,22 @@
             box-shadow: 0 0 0 3px rgba(49, 91, 70, 0.12);
         }
         .ks-search {
-            flex: 1;
-            min-width: 200px;
-            max-width: 300px;
+            flex: 1 1 200px;
+            min-width: 180px;
+            max-width: 260px;
         }
         .ks-search input {
             width: 100%;
-            padding: 9px 14px 9px 38px;
-            font-size: 13.5px;
+            height: 38px;
+            padding: 0 12px 0 36px;
+            font-size: 13px;
             color: #1f2937;
             border: 1px solid #d1d5db;
             border-radius: 10px;
             background-color: #fff;
-            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239ca3af' stroke-width='2' viewBox='0 0 24 24'><circle cx='11' cy='11' r='7'/><path d='m20 20-3.5-3.5'/></svg>");
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='15' height='15' fill='none' stroke='%239ca3af' stroke-width='2' viewBox='0 0 24 24'><circle cx='11' cy='11' r='7'/><path d='m20 20-3.5-3.5'/></svg>");
             background-repeat: no-repeat;
-            background-position: 12px center;
+            background-position: 11px center;
         }
         .ks-search input:focus {
             outline: none;
@@ -102,19 +106,24 @@
             box-shadow: 0 0 0 3px rgba(49, 91, 70, 0.12);
         }
         .ks-btn-filter {
-            padding: 9px 20px;
+            height: 38px;
+            padding: 0 18px;
             border-radius: 10px;
-            font-size: 13.5px;
+            font-size: 13px;
             font-weight: 600;
             color: #ffffff;
             background: #133123;
             border: none;
             cursor: pointer;
+            white-space: nowrap;
             transition: background 0.15s ease;
         }
         .ks-btn-filter:hover { background: #1d4633; }
         .ks-btn-reset {
-            padding: 9px 14px;
+            display: inline-flex;
+            align-items: center;
+            height: 38px;
+            padding: 0 14px;
             border-radius: 10px;
             font-size: 13px;
             font-weight: 500;
@@ -122,12 +131,22 @@
             background: #f3f4f6;
             border: 1px solid #e5e7eb;
             text-decoration: none;
+            white-space: nowrap;
         }
         .ks-btn-reset:hover { background: #e5e7eb; }
         .ks-total-badge {
-            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            height: 38px;
+            padding: 0 14px;
+            border-radius: 10px;
+            background: #f8fafc;
+            border: 1px solid #e5e7eb;
+            font-size: 12.5px;
             color: #6b7280;
             white-space: nowrap;
+            flex-shrink: 0;
         }
         .ks-total-badge strong {
             color: #111827;
@@ -160,6 +179,7 @@
             padding: 13px 14px;
             border-top: 1px solid #f1f5f9;
             color: #1f2937;
+            vertical-align: middle;
         }
         .ks-table tbody tr:first-child td { border-top: 0; }
         .ks-table tbody tr:hover td { background: #f8fafc; }
@@ -173,6 +193,7 @@
             color: #166534;
             font-size: 12.5px;
             font-weight: 600;
+            white-space: nowrap;
         }
         .ks-amber  { background: #fef3c7; color: #92400e; }
         .ks-pink   { background: #fce7f3; color: #9d174d; }
@@ -203,6 +224,15 @@
             cursor: pointer; transition: all 0.15s ease;
         }
         .ks-btn-delete:hover { background: #fee2e2; color: #b91c1c; }
+
+        @media (min-width: 1100px) {
+            .ks-toolbar-row {
+                flex-wrap: nowrap;
+            }
+            .ks-search-form {
+                flex-wrap: nowrap;
+            }
+        }
     </style>
 
     <!-- HEADER HALAMAN -->
