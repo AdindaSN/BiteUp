@@ -314,6 +314,26 @@
                         </div>
                     @endif
 
+                    <!-- MENU LAPORAN & MONITORING -->
+                    @if(in_array($userRole, [2, 4, 5], true))
+                        <div class="space-y-1 pt-2 border-t border-white/10 nav-group-animate" style="animation-delay: 0.14s;">
+                            <p class="sidebar-section-title px-3 text-[10px] font-semibold text-emerald-200/60 uppercase tracking-wider mb-2 transition-opacity duration-200">
+                                Laporan & Evaluasi
+                            </p>
+
+                            @if(Route::has('laporan-monitoring.index'))
+                                <a href="{{ route('laporan-monitoring.index') }}"
+                                   title="Laporan Monitoring"
+                                   class="sidebar-nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium {{ request()->routeIs('laporan-monitoring.*') ? 'is-active bg-[#527653] text-white shadow-sm' : 'text-emerald-100/90 hover:bg-white/10 hover:text-white' }}">
+                                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-6m4 6V7m4 10v-3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <span class="sidebar-label transition-opacity duration-200">Laporan Monitoring</span>
+                                </a>
+                            @endif
+                        </div>
+                    @endif
+
                     <!-- MENU PROGRAM & KELOMPOK SASARAN -->
                     @if(in_array($userRole, [3, 4], true))
                         <div class="space-y-1 pt-2 border-t border-white/10 nav-group-animate" style="animation-delay: 0.16s;">

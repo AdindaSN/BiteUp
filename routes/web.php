@@ -440,3 +440,13 @@ Route::middleware(['auth', 'role:4'])
         Route::post('/pengguna/{id}/reject', [UserManagementController::class, 'reject'])
             ->name('pengguna.reject');
     });
+
+// PBI-026: Memilih Periode Laporan Monitoring
+Route::middleware(['auth', 'role:2,4,5'])->group(function () {
+    Route::get('/laporan-monitoring', [\App\Http\Controllers\LaporanMonitoringController::class, 'index'])
+        ->name('laporan-monitoring.index');
+    Route::get('/laporan-monitoring/export-pdf', [\App\Http\Controllers\LaporanMonitoringController::class, 'exportPdf'])
+        ->name('laporan-monitoring.export-pdf');
+    Route::get('/laporan-monitoring/export-excel', [\App\Http\Controllers\LaporanMonitoringController::class, 'exportExcel'])
+        ->name('laporan-monitoring.export-excel');
+});
