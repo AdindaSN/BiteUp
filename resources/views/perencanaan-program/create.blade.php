@@ -1,0 +1,199 @@
+@extends('layouts.app')
+
+@section('title', 'Buat Rencana Program - BiteUp')
+
+@section('content')
+<div class="space-y-6">
+
+    <!-- Breadcrumb & Title -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <nav class="flex items-center gap-2 text-xs text-gray-500 mb-1">
+                <span>Beranda</span>
+                <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+                <a href="{{ route('perencanaan-program.index') }}" class="hover:text-emerald-700">Perencanaan Program</a>
+                <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+                <span class="text-gray-700 font-medium">Tambah Rencana</span>
+            </nav>
+            <h1 class="text-2xl font-bold text-gray-800 tracking-tight">Buat Rencana Program</h1>
+            <p class="text-xs text-gray-500 mt-0.5">Susun rencana program bantuan pangan dan gizi beserta wilayah, kelompok sasaran, dan status perencanaan.</p>
+        </div>
+
+        <a href="{{ route('perencanaan-program.index') }}" class="inline-flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium rounded-lg border border-gray-300 shadow-sm">
+            Kembali ke Daftar
+        </a>
+    </div>
+
+    <!-- Error Alert -->
+    @if ($errors->any())
+        <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3.5 rounded-xl text-sm">
+            <p class="font-semibold mb-1">Terdapat kesalahan pada isian formulir:</p>
+            <ul class="list-disc list-inside text-xs space-y-0.5">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <!-- Form Card -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="px-6 py-5 border-b border-gray-100 flex items-center gap-2.5">
+            <div class="w-2 h-6 bg-[#10B981] rounded-full"></div>
+            <h2 class="text-base font-semibold text-gray-800">Formulir Perencanaan Program</h2>
+        </div>
+
+        <form action="{{ route('perencanaan-program.store') }}" method="POST" class="p-6 sm:p-8 space-y-6">
+            @csrf
+
+            <!-- Nama Program -->
+            <div>
+                <label for="nama_program" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                    Nama Program <span class="text-red-500">*</span>
+                </label>
+                <input
+                    type="text"
+                    name="nama_program"
+                    id="nama_program"
+                    value="{{ old('nama_program') }}"
+                    placeholder="Contoh: Bantuan Pangan Beras"
+                    required
+                    class="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#10B981]"
+                >
+            </div>
+
+            <!-- Jenis Bantuan & Wilayah -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="id_jenis_bantuan" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                        Jenis Bantuan <span class="text-red-500">*</span>
+                    </label>
+                    <select name="id_jenis_bantuan" id="id_jenis_bantuan" required class="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#10B981]">
+                        <option value="">-- Pilih Jenis Bantuan --</option>
+                        @foreach ($jenisBantuan as $jb)
+                            <option value="{{ $jb->id_jenis_bantuan }}" @selected(old('id_jenis_bantuan') == $jb->id_jenis_bantuan)>
+                                {{ $jb->nama_bantuan }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="id_wilayah" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                        Wilayah Sasaran <span class="text-red-500">*</span>
+                    </label>
+                    <select name="id_wilayah" id="id_wilayah" required class="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#10B981]">
+                        <option value="">-- Pilih Wilayah --</option>
+                        @foreach ($wilayahList as $wil)
+                            <option value="{{ $wil->id_wilayah }}" @selected(old('id_wilayah') == $wil->id_wilayah)>
+                                {{ $wil->nama_wilayah ?? $wil->kabupaten_kota ?? $wil->provinsi }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            <!-- Kelompok Sasaran & Target Jumlah (PBI-030) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="id_kelompok" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                        Kelompok Sasaran
+                    </label>
+                    <select name="id_kelompok" id="id_kelompok" class="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#10B981]">
+                        <option value="">-- Pilih Kelompok Sasaran --</option>
+                        @foreach ($kelompokList as $kel)
+                            <option value="{{ $kel->id_kelompok_sasaran }}" @selected(old('id_kelompok') == $kel->id_kelompok_sasaran)>
+                                {{ $kel->jenisKelompok->nama_jenis ?? 'Kelompok' }} - {{ $kel->wilayah->nama_wilayah ?? $kel->wilayah->kabupaten_kota ?? $kel->wilayah->provinsi ?? '' }} ({{ $kel->tahun ?? '-' }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="target_jumlah" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                        Target Jumlah Penerima
+                    </label>
+                    <input
+                        type="number"
+                        name="target_jumlah"
+                        id="target_jumlah"
+                        min="1"
+                        value="{{ old('target_jumlah') }}"
+                        placeholder="Contoh: 500"
+                        class="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#10B981]"
+                    >
+                </div>
+            </div>
+
+            <!-- Tanggal & Status (PBI-031) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                    <label for="tanggal_mulai" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                        Tanggal Mulai <span class="text-red-500">*</span>
+                    </label>
+                    <input
+                        type="date"
+                        name="tanggal_mulai"
+                        id="tanggal_mulai"
+                        value="{{ old('tanggal_mulai') }}"
+                        required
+                        class="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#10B981]"
+                    >
+                </div>
+
+                <div>
+                    <label for="tanggal_selesai" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                        Tanggal Selesai
+                    </label>
+                    <input
+                        type="date"
+                        name="tanggal_selesai"
+                        id="tanggal_selesai"
+                        value="{{ old('tanggal_selesai') }}"
+                        class="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#10B981]"
+                    >
+                </div>
+
+                <div>
+                    <label for="status" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                        Status Perencanaan <span class="text-red-500">*</span>
+                    </label>
+                    <select name="status" id="status" required class="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#10B981]">
+                        <option value="Draft" @selected(old('status', 'Draft') == 'Draft')>Draft</option>
+                        <option value="Aktif" @selected(old('status') == 'Aktif')>Aktif</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Rencana Kegiatan / Deskripsi -->
+            <div>
+                <label for="deskripsi" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                    Rencana Kegiatan / Deskripsi
+                </label>
+                <textarea
+                    name="deskripsi"
+                    id="deskripsi"
+                    rows="4"
+                    placeholder="Contoh: Distribusi beras untuk rumah tangga miskin..."
+                    class="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#10B981]"
+                >{{ old('deskripsi') }}</textarea>
+            </div>
+
+            <!-- Actions -->
+            <div class="pt-4 border-t border-gray-100 flex items-center justify-end gap-3">
+                <a href="{{ route('perencanaan-program.index') }}" class="px-5 py-2.5 rounded-lg border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 text-sm font-medium">
+                    Batal
+                </a>
+                <button type="submit" class="px-6 py-2.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-sm font-semibold shadow-sm">
+                    Simpan Rencana
+                </button>
+            </div>
+        </form>
+    </div>
+
+</div>
+@endsection

@@ -14,6 +14,7 @@ use App\Http\Controllers\HasilIdentifikasiController;
 use App\Http\Controllers\WilayahController;
 use App\Http\Controllers\IndikatorController;
 use App\Http\Controllers\DataWilayahFsvaController;
+use App\Http\Controllers\PerencanaanProgramController;
 
 // Halaman utama (Landing Page Publik BiteUp)
 Route::get('/', function () {
@@ -373,6 +374,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/program/{id}/edit', [ProgramController::class, 'edit'])->name('program.edit');
         Route::put('/program/{id}', [ProgramController::class, 'update'])->name('program.update');
         Route::delete('/program/{id}', [ProgramController::class, 'destroy'])->name('program.destroy');
+
+        // F-10 (PBI-029, PBI-030, PBI-031): Perencanaan Program Bantuan
+        Route::resource('perencanaan-program', PerencanaanProgramController::class);
     });
 
     // PBI-019: Route Detail / Show Program Bantuan (diletakkan setelah /program/create)

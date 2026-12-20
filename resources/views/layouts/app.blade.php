@@ -343,6 +343,17 @@
                                 </a>
                             @endif
 
+                            @if(Route::has('perencanaan-program.index'))
+                                <a href="{{ route('perencanaan-program.index') }}"
+                                   title="Perencanaan Program"
+                                   class="sidebar-nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium {{ request()->routeIs('perencanaan-program.*') ? 'is-active bg-[#527653] text-white shadow-sm' : 'text-emerald-100/90 hover:bg-white/10 hover:text-white' }}">
+                                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <span class="sidebar-label transition-opacity duration-200">Perencanaan Program</span>
+                                </a>
+                            @endif
+
                             @if(Route::has('target-program.index'))
                                 <a href="{{ route('target-program.index') }}"
                                    title="Target Program"
