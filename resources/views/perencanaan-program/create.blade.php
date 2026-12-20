@@ -106,11 +106,17 @@
                     <select name="id_kelompok" id="id_kelompok" class="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#10B981]">
                         <option value="">-- Pilih Kelompok Sasaran --</option>
                         @foreach ($kelompokList as $kel)
-                            <option value="{{ $kel->id_kelompok_sasaran }}" @selected(old('id_kelompok') == $kel->id_kelompok_sasaran)>
+                            <option
+                                value="{{ $kel->id_kelompok_sasaran }}"
+                                data-wilayah="{{ $kel->id_wilayah }}"
+                                data-jumlah="{{ $kel->jumlah ?? 0 }}"
+                                @selected(old('id_kelompok') == $kel->id_kelompok_sasaran)
+                            >
                                 {{ $kel->jenisKelompok->nama_jenis ?? 'Kelompok' }} - {{ $kel->wilayah->nama_wilayah ?? $kel->wilayah->kabupaten_kota ?? $kel->wilayah->provinsi ?? '' }} ({{ $kel->tahun ?? '-' }})
                             </option>
                         @endforeach
                     </select>
+                    <p id="kelompok-info" class="text-xs text-gray-400 mt-1">Pilih wilayah terlebih dahulu untuk memfilter kelompok sasaran.</p>
                 </div>
 
                 <div>
@@ -126,6 +132,7 @@
                         placeholder="Contoh: 500"
                         class="w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#10B981]"
                     >
+                    <p id="target-helper" class="text-xs text-gray-400 mt-1">Isi jumlah target penerima manfaat dari kelompok sasaran.</p>
                 </div>
             </div>
 
@@ -196,4 +203,56 @@
     </div>
 
 </div>
+
+<script>
+    (function () {
+        const wilayahSelect = document.getElementById('id_wilayah');
+        const kelompokSelect = document.getElementById('id_kelompok');
+        const targetHelper = document.getElementById('target-helper');
+        const kelompokInfo = document.getElementById('kelompok-info');
+        const allOptions = Array.from(kelompokSelect.querySelectorAll('option[data-wilayah]'));
+
+        function filterKelompok() {
+            const selectedWilayah = wilayahSelect.value;
+            const currentVal = kelompokSelect.value;
+            let visibleCount = 0;
+
+            allOptions.forEach(opt => {
+                const match = !selectedWilayah || opt.dataset.wilayah === selectedWilayah;
+                opt.hidden = !match;
+                if (match) visibleCount++;
+            });
+
+            if (selectedWilayah && currentVal) {
+                const activeOpt = kelompokSelect.querySelector(`option[value="${currentVal}"]`);
+                if (activeOpt && activeOpt.hidden) {
+                    kelompokSelect.value = '';
+                }
+            }
+
+            if (selectedWilayah) {
+                kelompokInfo.textContent = visibleCount > 0
+                    ? `Menampilkan ${visibleCount} kelompok sasaran sesuai wilayah yang dipilih.`
+                    : 'Belum ada kelompok sasaran terdaftar untuk wilayah ini.';
+            } else {
+                kelompokInfo.textContent = 'Pilih wilayah terlebih dahulu untuk memfilter kelompok sasaran.';
+            }
+            updateTargetHelper();
+        }
+
+        function updateTargetHelper() {
+            const selectedOpt = kelompokSelect.options[kelompokSelect.selectedIndex];
+            const jml = selectedOpt?.dataset?.jumlah;
+            if (jml && Number(jml) > 0) {
+                targetHelper.textContent = `Total data kelompok sasaran ini: ${Number(jml).toLocaleString('id-ID')} jiwa/KK.`;
+            } else {
+                targetHelper.textContent = 'Isi jumlah target penerima manfaat dari kelompok sasaran.';
+            }
+        }
+
+        wilayahSelect.addEventListener('change', filterKelompok);
+        kelompokSelect.addEventListener('change', updateTargetHelper);
+        filterKelompok();
+    })();
+</script>
 @endsection

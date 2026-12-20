@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class PerencanaanProgramController extends Controller
@@ -103,6 +104,16 @@ class PerencanaanProgramController extends Controller
             'status.in' => 'Status perencanaan harus Draft atau Aktif.',
         ]);
 
+        // Validasi server-side PBI-030: pastikan kelompok sasaran sesuai dengan wilayah yang dipilih
+        if (!empty($validated['id_kelompok'])) {
+            $kelompok = KelompokSasaran::find($validated['id_kelompok']);
+            if ($kelompok && (int) $kelompok->id_wilayah !== (int) $validated['id_wilayah']) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['id_kelompok' => 'Kelompok sasaran tidak sesuai dengan wilayah yang dipilih.']);
+            }
+        }
+
         $userId = Auth::id()
             ?? User::where('email', 'petugas@biteup.com')->value('id_user')
             ?? User::first()?->id_user;
@@ -121,12 +132,22 @@ class PerencanaanProgramController extends Controller
             ]);
 
             if (!empty($validated['id_kelompok'])) {
-                ProgramSasaran::create([
-                    'id_program' => $program->id_program,
-                    'id_kelompok' => $validated['id_kelompok'],
-                    'target_jumlah' => $validated['target_jumlah'] ?? 0,
-                ]);
+                ProgramSasaran::firstOrCreate(
+                    [
+                        'id_program' => $program->id_program,
+                        'id_kelompok' => $validated['id_kelompok'],
+                    ],
+                    [
+                        'target_jumlah' => $validated['target_jumlah'] ?? 0,
+                    ]
+                );
             }
+
+            $this->catatAuditLog(
+                $userId,
+                'CREATE',
+                "Menambahkan rencana program baru: {$program->nama_program} (Status: {$program->status})"
+            );
         });
 
         return redirect()
@@ -181,7 +202,21 @@ class PerencanaanProgramController extends Controller
             'status.in' => 'Status perencanaan harus Draft atau Aktif.',
         ]);
 
-        DB::transaction(function () use ($program, $validated) {
+        // Validasi server-side PBI-030: pastikan kelompok sasaran sesuai dengan wilayah yang dipilih
+        if (!empty($validated['id_kelompok'])) {
+            $kelompok = KelompokSasaran::find($validated['id_kelompok']);
+            if ($kelompok && (int) $kelompok->id_wilayah !== (int) $validated['id_wilayah']) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['id_kelompok' => 'Kelompok sasaran tidak sesuai dengan wilayah yang dipilih.']);
+            }
+        }
+
+        $userId = Auth::id() ?? $program->id_user;
+
+        DB::transaction(function () use ($program, $validated, $userId) {
+            $statusLama = $program->status;
+
             $program->update([
                 'nama_program' => $validated['nama_program'],
                 'id_jenis_bantuan' => $validated['id_jenis_bantuan'],
@@ -201,13 +236,24 @@ class PerencanaanProgramController extends Controller
                         'target_jumlah' => $validated['target_jumlah'] ?? $existing->target_jumlah,
                     ]);
                 } else {
-                    ProgramSasaran::create([
-                        'id_program' => $program->id_program,
-                        'id_kelompok' => $validated['id_kelompok'],
-                        'target_jumlah' => $validated['target_jumlah'] ?? 0,
-                    ]);
+                    ProgramSasaran::firstOrCreate(
+                        [
+                            'id_program' => $program->id_program,
+                            'id_kelompok' => $validated['id_kelompok'],
+                        ],
+                        [
+                            'target_jumlah' => $validated['target_jumlah'] ?? 0,
+                        ]
+                    );
                 }
             }
+
+            $keterangan = "Memperbarui rencana program: {$program->nama_program}";
+            if ($statusLama !== $validated['status']) {
+                $keterangan .= " (Status: {$statusLama} -> {$validated['status']})";
+            }
+
+            $this->catatAuditLog($userId, 'UPDATE', $keterangan);
         });
 
         return redirect()
@@ -221,10 +267,47 @@ class PerencanaanProgramController extends Controller
     public function destroy(int $id): RedirectResponse
     {
         $program = Program::findOrFail($id);
-        $program->delete();
+        $namaProgram = $program->nama_program;
+        $userId = Auth::id() ?? $program->id_user;
+
+        DB::transaction(function () use ($program, $namaProgram, $userId) {
+            $program->delete();
+            $this->catatAuditLog($userId, 'DELETE', "Menghapus rencana program: {$namaProgram}");
+        });
 
         return redirect()
             ->route('perencanaan-program.index')
             ->with('success', 'Rencana program bantuan berhasil dihapus.');
+    }
+
+    /**
+     * Mencatat aktivitas ke tabel audit_log jika tabel tersedia.
+     */
+    private function catatAuditLog(?int $userId, string $aksi, string $deskripsi): void
+    {
+        try {
+            if (!Schema::hasTable('audit_log')) {
+                return;
+            }
+
+            $data = [
+                'id_user' => $userId,
+                'aksi' => $aksi,
+                'aktivitas' => $deskripsi,
+                'deskripsi' => $deskripsi,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+
+            // Filter otomatis hanya kolom yang benar-benar ada di tabel audit_log
+            $columns = Schema::getColumnListing('audit_log');
+            $filtered = array_intersect_key($data, array_flip($columns));
+
+            if (!empty($filtered)) {
+                DB::table('audit_log')->insert($filtered);
+            }
+        } catch (\Throwable $e) {
+            // Jangan gagalkan transaksi utama jika pencatatan log mengalami kendala skema
+        }
     }
 }
