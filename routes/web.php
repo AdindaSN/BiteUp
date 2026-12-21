@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\VisualisasiController;
 use App\Http\Controllers\DataIndikatorController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProfileController;
@@ -449,4 +450,12 @@ Route::middleware(['auth', 'role:2,4,5'])->group(function () {
         ->name('laporan-monitoring.export-pdf');
     Route::get('/laporan-monitoring/export-excel', [\App\Http\Controllers\LaporanMonitoringController::class, 'exportExcel'])
         ->name('laporan-monitoring.export-excel');
+});
+
+Route::middleware(['auth', 'role:1,2,4'])->group(function () {
+    Route::get('/visualisasi-prioritas', [VisualisasiController::class, 'index'])
+        ->name('visualisasi.index');
+
+    Route::get('/visualisasi-prioritas/data', [VisualisasiController::class, 'data'])
+        ->name('visualisasi.data');
 });
