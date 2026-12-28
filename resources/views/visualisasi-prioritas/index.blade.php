@@ -14,13 +14,21 @@
 <div id="visualisasi-page" class="w-full max-w-full space-y-5">
     {{-- Header & Filter --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
-        <div>
-            <h1 class="text-lg sm:text-xl font-bold text-[#133123]">
-                Visualisasi Peta Wilayah Prioritas
-            </h1>
-            <p class="text-sm text-slate-500 mt-1">
-                Menampilkan sebaran wilayah prioritas berdasarkan indikator ketahanan pangan dan gizi.
-            </p>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <h1 class="text-lg sm:text-xl font-bold text-[#133123]">
+                    Visualisasi Peta Wilayah Prioritas
+                </h1>
+                <p class="text-sm text-slate-500 mt-1">
+                    Menampilkan sebaran wilayah prioritas berdasarkan indikator ketahanan pangan dan gizi.
+                </p>
+            </div>
+
+            <button type="button"
+                id="btn-unduh-laporan"
+                class="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-medium px-4 py-2 transition shrink-0">
+                Unduh Laporan
+            </button>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -161,6 +169,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const tahunSelect = document.getElementById('filter-tahun');
     const indikatorSelect = document.getElementById('filter-indikator');
+    const unduhBtn = document.getElementById('btn-unduh-laporan');
 
     const emptyEl = document.getElementById('panel-empty-state');
     const loadingEl = document.getElementById('panel-loading-state');
@@ -175,71 +184,67 @@ document.addEventListener('DOMContentLoaded', function () {
     const linkEl = document.getElementById('detail-link-wilayah');
 
     let selectedWilayahId = null;
+    let currentMapWilayah = [];
 
     const fallbackCoordsById = {
-        2: [-6.9222, 107.6069],    // Kota Bandung
-        // Jawa Barat
-        174: [-6.5971, 106.8060],  // Bogor
-        175: [-6.9278, 106.9271],  // Sukabumi
-        176: [-6.8168, 107.1425],  // Cianjur
-        177: [-6.9039, 107.6186],  // Bandung
-        178: [-7.2279, 107.9087],  // Garut
-        179: [-7.3506, 108.2172],  // Tasikmalaya
-        180: [-7.3257, 108.3539],  // Ciamis
-        181: [-6.9766, 108.4836],  // Kuningan
-        182: [-6.7320, 108.5523],  // Cirebon
-        183: [-6.8364, 108.2278],  // Majalengka
-        184: [-6.8588, 107.9270],  // Sumedang
-        185: [-6.3264, 108.3200],  // Indramayu
-        186: [-6.5716, 107.7587],  // Subang
-        187: [-6.5569, 107.4433],  // Purwakarta
-        188: [-6.3050, 107.3025],  // Karawang
-        189: [-6.2383, 106.9756],  // Bekasi
-        190: [-6.8673, 107.4944],  // Bandung Barat
-        191: [-7.6850, 108.6500],  // Pangandaran
-        // Jawa Tengah
-        201: [-7.7263, 109.0242],  // Cilacap
-        202: [-7.4244, 109.2302],  // Banyumas
-        203: [-7.3889, 109.3636],  // Purbalingga
-        204: [-7.3926, 109.6997],  // Banjarnegara
-        205: [-7.6744, 109.6586],  // Kebumen
-        206: [-7.7089, 110.0078],  // Purworejo
-        207: [-7.3619, 109.9000],  // Wonosobo
-        208: [-7.4797, 110.2178],  // Magelang
-        209: [-7.5300, 110.5961],  // Boyolali
-        210: [-7.7058, 110.6064],  // Klaten
-        211: [-7.6836, 110.8283],  // Sukoharjo
-        212: [-7.8167, 110.9250],  // Wonogiri
-        213: [-7.5964, 110.9511],  // Karanganyar
-        214: [-7.4278, 111.0242],  // Sragen
-        215: [-7.0872, 110.9128],  // Grobogan
-        216: [-6.9697, 111.4128],  // Blora
-        217: [-6.7083, 111.3417],  // Rembang
-        218: [-6.7558, 111.0381],  // Pati
-        // Nusa Tenggara Barat
-        301: [-8.7085, 116.1200],  // Lombok Barat
-        302: [-8.7029, 116.2725],  // Lombok Tengah
-        303: [-8.6500, 116.5350],  // Lombok Timur
-        304: [-8.4932, 117.4237],  // Sumbawa
-        305: [-8.5364, 118.4622],  // Dompu
-        306: [-8.4600, 118.7267],  // Bima
-        307: [-8.7500, 116.8500],  // Sumbawa Barat
-        308: [-8.3522, 116.1536],  // Lombok Utara
-        309: [-8.5833, 116.1167],  // Kota Mataram
-        310: [-8.4494, 118.7278],  // Kota Bima
-        // Nusa Tenggara Timur
-        312: [-10.1772, 123.6070], // Kupang
-        313: [-9.8650, 124.2500],  // Timor Tengah Selatan
-        314: [-9.4486, 124.4781],  // Timor Tengah Utara
-        315: [-9.1014, 124.8944],  // Belu
-        316: [-8.2225, 124.5706],  // Alor
-        317: [-8.3422, 122.9786],  // Flores Timur
-        318: [-8.6472, 122.2167]   // Sikka
+        2: [-6.9222, 107.6069],
+        174: [-6.5971, 106.8060],
+        175: [-6.9278, 106.9271],
+        176: [-6.8168, 107.1425],
+        177: [-6.9039, 107.6186],
+        178: [-7.2279, 107.9087],
+        179: [-7.3506, 108.2172],
+        180: [-7.3257, 108.3539],
+        181: [-6.9766, 108.4836],
+        182: [-6.7320, 108.5523],
+        183: [-6.8364, 108.2278],
+        184: [-6.8588, 107.9270],
+        185: [-6.3264, 108.3200],
+        186: [-6.5716, 107.7587],
+        187: [-6.5569, 107.4433],
+        188: [-6.3050, 107.3025],
+        189: [-6.2383, 106.9756],
+        190: [-6.8673, 107.4944],
+        191: [-7.6850, 108.6500],
+        201: [-7.7263, 109.0242],
+        202: [-7.4244, 109.2302],
+        203: [-7.3889, 109.3636],
+        204: [-7.3926, 109.6997],
+        205: [-7.6744, 109.6586],
+        206: [-7.7089, 110.0078],
+        207: [-7.3619, 109.9000],
+        208: [-7.4797, 110.2178],
+        209: [-7.5300, 110.5961],
+        210: [-7.7058, 110.6064],
+        211: [-7.6836, 110.8283],
+        212: [-7.8167, 110.9250],
+        213: [-7.5964, 110.9511],
+        214: [-7.4278, 111.0242],
+        215: [-7.0872, 110.9128],
+        216: [-6.9697, 111.4128],
+        217: [-6.7083, 111.3417],
+        218: [-6.7558, 111.0381],
+        301: [-8.7085, 116.1200],
+        302: [-8.7029, 116.2725],
+        303: [-8.6500, 116.5350],
+        304: [-8.4932, 117.4237],
+        305: [-8.5364, 118.4622],
+        306: [-8.4600, 118.7267],
+        307: [-8.7500, 116.8500],
+        308: [-8.3522, 116.1536],
+        309: [-8.5833, 116.1167],
+        310: [-8.4494, 118.7278],
+        312: [-10.1772, 123.6070],
+        313: [-9.8650, 124.2500],
+        314: [-9.4486, 124.4781],
+        315: [-9.1014, 124.8944],
+        316: [-8.2225, 124.5706],
+        317: [-8.3422, 122.9786],
+        318: [-8.6472, 122.2167]
     };
 
     const fallbackCoordsByName = {
         'kota bandung': [-6.9222, 107.6069],
-        // Jawa Barat
         'bogor': [-6.5971, 106.8060],
         'sukabumi': [-6.9278, 106.9271],
         'cianjur': [-6.8168, 107.1425],
@@ -258,7 +263,6 @@ document.addEventListener('DOMContentLoaded', function () {
         'bekasi': [-6.2383, 106.9756],
         'bandung barat': [-6.8673, 107.4944],
         'pangandaran': [-7.6850, 108.6500],
-        // Jawa Tengah
         'cilacap': [-7.7263, 109.0242],
         'banyumas': [-7.4244, 109.2302],
         'purbalingga': [-7.3889, 109.3636],
@@ -277,7 +281,6 @@ document.addEventListener('DOMContentLoaded', function () {
         'blora': [-6.9697, 111.4128],
         'rembang': [-6.7083, 111.3417],
         'pati': [-6.7558, 111.0381],
-        // Nusa Tenggara Barat
         'lombok barat': [-8.7085, 116.1200],
         'lombok tengah': [-8.7029, 116.2725],
         'lombok timur': [-8.6500, 116.5350],
@@ -288,7 +291,6 @@ document.addEventListener('DOMContentLoaded', function () {
         'lombok utara': [-8.3522, 116.1536],
         'kota mataram': [-8.5833, 116.1167],
         'kota bima': [-8.4494, 118.7278],
-        // Nusa Tenggara Timur
         'kupang': [-10.1772, 123.6070],
         'timor tengah selatan': [-9.8650, 124.2500],
         'timor tengah utara': [-9.4486, 124.4781],
@@ -353,6 +355,60 @@ document.addEventListener('DOMContentLoaded', function () {
         return num.toLocaleString('id-ID');
     }
 
+    function buildPrioritasWilayahUrl(wilayahId) {
+        const params = new URLSearchParams();
+        if (wilayahId) params.set('id_wilayah', wilayahId);
+        if (tahunSelect && tahunSelect.value) params.set('tahun', tahunSelect.value);
+        return `/prioritas-wilayah?${params.toString()}`;
+    }
+
+    function escapeCsv(value) {
+        const str = value === null || value === undefined ? '' : String(value);
+        return `"${str.replace(/"/g, '""')}"`;
+    }
+
+    function downloadLaporanCsv() {
+        const tahunVal = tahunSelect && tahunSelect.value ? tahunSelect.value : 'semua-tahun';
+        const indikatorText = indikatorSelect && indikatorSelect.selectedOptions[0]
+            ? indikatorSelect.selectedOptions[0].textContent.trim()
+            : 'semua-indikator';
+
+        const headers = [
+            'ID Wilayah',
+            'Nama Wilayah',
+            'Provinsi',
+            'Tahun',
+            'Indikator Aktif',
+            'Kategori Prioritas',
+            'Nilai / Skor'
+        ];
+
+        const rows = currentMapWilayah.map(function (item) {
+            return [
+                item.id_wilayah ?? '',
+                item.nama_wilayah ?? '',
+                item.provinsi ?? '',
+                tahunVal,
+                indikatorText,
+                item.kategori ?? '',
+                item.nilai ?? item.skor ?? ''
+            ].map(escapeCsv).join(',');
+        });
+
+        const csvContent = '\uFEFF' + [headers.map(escapeCsv).join(','), ...rows].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const tempLink = document.createElement('a');
+        const safeIndikator = indikatorText.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+        tempLink.href = url;
+        tempLink.setAttribute('download', `rekapitulasi-peta-${tahunVal}-${safeIndikator || 'indikator'}.csv`);
+        document.body.appendChild(tempLink);
+        tempLink.click();
+        document.body.removeChild(tempLink);
+        URL.revokeObjectURL(url);
+    }
+
     async function loadWilayahPanel(wilayahId) {
         if (!wilayahId) return;
         selectedWilayahId = wilayahId;
@@ -387,12 +443,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 : '-';
             rentanEl.textContent = formatPendudukRentan(d.jumlah_penduduk_rentan);
 
-            if (d.detail_url) {
-                linkEl.href = d.detail_url;
-                linkEl.classList.remove('hidden');
-            } else {
-                linkEl.classList.add('hidden');
-            }
+            linkEl.href = buildPrioritasWilayahUrl(wilayahId);
+            linkEl.classList.remove('hidden');
 
             setPanelState('detail');
         } catch (err) {
@@ -403,6 +455,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     async function loadMapData() {
         layerGroup.clearLayers();
+        currentMapWilayah = [];
 
         const params = new URLSearchParams();
         if (tahunSelect && tahunSelect.value) params.set('tahun', tahunSelect.value);
@@ -421,6 +474,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const json = await response.json();
             const list = Array.isArray(json.wilayah) ? json.wilayah : [];
+            currentMapWilayah = list;
 
             list.forEach(function (item) {
                 const color = getKategoriHexColor(item.kategori);
@@ -470,6 +524,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (tahunSelect) tahunSelect.addEventListener('change', loadMapData);
     if (indikatorSelect) indikatorSelect.addEventListener('change', loadMapData);
+    if (unduhBtn) unduhBtn.addEventListener('click', downloadLaporanCsv);
 
     loadMapData();
 });
