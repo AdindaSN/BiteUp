@@ -85,7 +85,7 @@ class ProgramController extends Controller
             'id_wilayah' => ['required', 'exists:wilayah,id_wilayah'],
             'tanggal_pelaksanaan' => ['required', 'date'],
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_pelaksanaan'],
-            'status' => ['required', 'string', 'in:Aktif,Berjalan,Selesai'],
+            'status' => ['required', 'string', 'in:Perencanaan,Berjalan,Selesai'],
             'deskripsi' => ['nullable', 'string', 'max:1000'],
             'nama_penanggung_jawab' => ['nullable', 'string', 'max:150'],
             'instansi' => ['nullable', 'string', 'max:150'],
@@ -96,6 +96,7 @@ class ProgramController extends Controller
             'tanggal_pelaksanaan.required' => 'Rencana tanggal pelaksanaan wajib diisi.',
             'tanggal_selesai.after_or_equal' => 'Tanggal selesai harus sama atau setelah tanggal pelaksanaan.',
             'status.required' => 'Status program wajib dipilih.',
+            'status.in' => 'Status program harus berupa Perencanaan, Berjalan, atau Selesai.',
         ]);
 
         $userId = Auth::id()
@@ -163,7 +164,7 @@ class ProgramController extends Controller
             'id_wilayah' => ['required', 'exists:wilayah,id_wilayah'],
             'tanggal_pelaksanaan' => ['required', 'date'],
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_pelaksanaan'],
-            'status' => ['required', 'string', 'in:Aktif,Berjalan,Selesai'],
+            'status' => ['required', 'string', 'in:Perencanaan,Berjalan,Selesai'],
             'deskripsi' => ['nullable', 'string', 'max:1000'],
             'nama_penanggung_jawab' => ['nullable', 'string', 'max:150'],
             'instansi' => ['nullable', 'string', 'max:150'],
@@ -174,6 +175,7 @@ class ProgramController extends Controller
             'tanggal_pelaksanaan.required' => 'Rencana tanggal pelaksanaan wajib diisi.',
             'tanggal_selesai.after_or_equal' => 'Tanggal selesai harus sama atau setelah tanggal pelaksanaan.',
             'status.required' => 'Status program wajib dipilih.',
+            'status.in' => 'Status program harus berupa Perencanaan, Berjalan, atau Selesai.',
         ]);
 
         $program->update([

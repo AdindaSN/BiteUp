@@ -31,7 +31,7 @@ class Program extends Model
     ];
 
     protected $attributes = [
-        'status' => 'Aktif',
+        'status' => 'Perencanaan',
     ];
 
     protected function casts(): array

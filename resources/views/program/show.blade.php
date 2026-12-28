@@ -50,14 +50,14 @@
             <div>
                 @php
                     $statusClass = match($program->status) {
-                        'Aktif' => 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                        'Perencanaan' => 'bg-emerald-100 text-emerald-800 border-emerald-200',
                         'Berjalan' => 'bg-blue-100 text-blue-800 border-blue-200',
                         'Selesai' => 'bg-gray-100 text-gray-800 border-gray-200',
                         default => 'bg-gray-100 text-gray-800 border-gray-200',
                     };
                 @endphp
                 <span class="inline-flex items-center px-3.5 py-1.5 text-xs font-bold rounded-full border shadow-xs {{ $statusClass }}">
-                    {{ $program->status ?? 'Aktif' }}
+                    {{ $program->status ?? 'Perencanaan' }}
                 </span>
             </div>
         </div>

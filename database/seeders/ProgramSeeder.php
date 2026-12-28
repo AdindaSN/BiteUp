@@ -78,7 +78,7 @@ class ProgramSeeder extends Seeder
                 'deskripsi' => 'Distribusi beras untuk rumah tangga miskin',
                 'tanggal_pelaksanaan' => '2026-03-01',
                 'tanggal_mulai' => '2026-03-01',
-                'status' => 'Aktif',
+                'status' => 'Perencanaan',
                 'id_user' => $userPetugas->id_user,
             ],
             [
@@ -88,7 +88,7 @@ class ProgramSeeder extends Seeder
                 'deskripsi' => 'Penguatan pangan lokal di daerah',
                 'tanggal_pelaksanaan' => '2026-03-15',
                 'tanggal_mulai' => '2026-03-15',
-                'status' => 'Aktif',
+                'status' => 'Perencanaan',
                 'id_user' => $userPetugas->id_user,
             ],
             [
@@ -98,7 +98,7 @@ class ProgramSeeder extends Seeder
                 'deskripsi' => 'Fortifikasi makanan untuk anak sekolah',
                 'tanggal_pelaksanaan' => '2026-04-01',
                 'tanggal_mulai' => '2026-04-01',
-                'status' => 'Aktif',
+                'status' => 'Perencanaan',
                 'id_user' => $userPetugas->id_user,
             ],
             [
@@ -108,7 +108,7 @@ class ProgramSeeder extends Seeder
                 'deskripsi' => 'Pemberian makanan tambahan ibu hamil',
                 'tanggal_pelaksanaan' => '2026-04-10',
                 'tanggal_mulai' => '2026-04-10',
-                'status' => 'Aktif',
+                'status' => 'Perencanaan',
                 'id_user' => $userPetugas->id_user,
             ],
             [
@@ -118,7 +118,7 @@ class ProgramSeeder extends Seeder
                 'deskripsi' => 'Pemberian makanan bergizi di sekolah',
                 'tanggal_pelaksanaan' => '2026-05-01',
                 'tanggal_mulai' => '2026-05-01',
-                'status' => 'Aktif',
+                'status' => 'Perencanaan',
                 'id_user' => $userPetugas->id_user,
             ],
         ];

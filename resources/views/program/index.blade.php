@@ -105,7 +105,7 @@
                             class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#10B981] focus:border-transparent transition"
                         >
                             <option value="">-- Status --</option>
-                            <option value="Aktif" @selected(($status ?? '') == 'Aktif')>Aktif</option>
+                            <option value="Perencanaan" @selected(($status ?? '') == 'Perencanaan')>Perencanaan</option>
                             <option value="Berjalan" @selected(($status ?? '') == 'Berjalan')>Berjalan</option>
                             <option value="Selesai" @selected(($status ?? '') == 'Selesai')>Selesai</option>
                         </select>
@@ -219,14 +219,14 @@
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                 @php
                                     $badgeClass = match($program->status) {
-                                        'Aktif' => 'bg-[#D1FAE5] text-[#065F46] border-emerald-200',
+                                        'Perencanaan' => 'bg-[#D1FAE5] text-[#065F46] border-emerald-200',
                                         'Berjalan' => 'bg-blue-100 text-blue-800 border-blue-200',
                                         'Selesai' => 'bg-gray-100 text-gray-800 border-gray-200',
                                         default => 'bg-gray-100 text-gray-800 border-gray-200',
                                     };
                                 @endphp
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border {{ $badgeClass }}">
-                                    {{ $program->status ?? 'Aktif' }}
+                                    {{ $program->status ?? 'Perencanaan' }}
                                 </span>
                             </td>
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">

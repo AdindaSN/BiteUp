@@ -241,7 +241,7 @@
                         required
                         class="w-full px-4 py-2.5 bg-white border @error('status') border-red-400 bg-red-50/20 text-red-900 focus:ring-red-400 @else border-gray-300 text-gray-800 focus:ring-[#10B981] focus:border-[#10B981] @enderror rounded-lg text-sm focus:outline-none focus:ring-2 transition shadow-sm"
                     >
-                        <option value="Aktif" @selected(old('status', $program->status) == 'Aktif')>Aktif</option>
+                        <option value="Perencanaan" @selected(old('status', $program->status) == 'Perencanaan')>Perencanaan</option>
                         <option value="Berjalan" @selected(old('status', $program->status) == 'Berjalan')>Berjalan</option>
                         <option value="Selesai" @selected(old('status', $program->status) == 'Selesai')>Selesai</option>
                     </select>

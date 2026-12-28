@@ -269,14 +269,14 @@
                         required
                         class="w-full px-4 py-2.5 bg-white border @error('status') border-red-400 bg-red-50/20 text-red-900 focus:ring-red-400 @else border-gray-300 text-gray-800 focus:ring-[#10B981] focus:border-[#10B981] @enderror rounded-lg text-sm focus:outline-none focus:ring-2 transition shadow-sm"
                     >
-                        <option value="Aktif" @selected(old('status') == 'Aktif')>Aktif</option>
+                        <option value="Perencanaan" @selected(old('status', 'Perencanaan') == 'Perencanaan')>Perencanaan</option>
                         <option value="Berjalan" @selected(old('status') == 'Berjalan')>Berjalan</option>
                         <option value="Selesai" @selected(old('status') == 'Selesai')>Selesai</option>
                     </select>
                     @error('status')
                         <p class="text-red-500 text-xs mt-1.5 font-medium">{{ $message }}</p>
                     @else
-                        <p class="text-xs text-gray-400 mt-1">Status aktif/berjalannya program.</p>
+                        <p class="text-xs text-gray-400 mt-1">Status perencanaan, berjalan, atau selesainya program.</p>
                     @enderror
                 </div>
             </div>
