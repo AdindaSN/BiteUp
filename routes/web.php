@@ -458,4 +458,7 @@ Route::middleware(['auth', 'role:1,2,4'])->group(function () {
 
     Route::get('/visualisasi-prioritas/data', [VisualisasiController::class, 'data'])
         ->name('visualisasi.data');
+    
+    Route::get('/visualisasi-prioritas/wilayah/{wilayah}', [VisualisasiController::class, 'detailWilayah'])
+    ->name('visualisasi-prioritas.wilayah.detail');
 });
