@@ -132,29 +132,6 @@
             </div>
         @endif
 
-        <!-- 2 Grafik Realisasi Program (Chart.js) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                <div class="mb-4">
-                    <h2 class="text-base font-bold text-slate-800">Perbandingan Target vs Realisasi per Program</h2>
-                    <p class="text-xs text-slate-500">Periode: {{ $labelPeriode }}</p>
-                </div>
-                <div class="relative h-72">
-                    <canvas id="chartTargetRealisasi"></canvas>
-                </div>
-            </div>
-
-            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                <div class="mb-4">
-                    <h2 class="text-base font-bold text-slate-800">{{ $judulTren }}</h2>
-                    <p class="text-xs text-slate-500">Total unit realisasi tercatat</p>
-                </div>
-                <div class="relative h-72">
-                    <canvas id="chartTrenRealisasi"></canvas>
-                </div>
-            </div>
-        </div>
-
         <!-- Tabel Rekapitulasi Hasil Monitoring -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -230,98 +207,6 @@
                 </table>
             </div>
         </div>
-
-        <!-- Script Chart.js -->
-        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                const chartLabels = @json($chartLabels);
-                const chartFullNames = @json($chartFullNames);
-                const chartTarget = @json($chartTarget);
-                const chartRealisasi = @json($chartRealisasi);
-
-                const trendLabels = @json($trendLabels);
-                const trendData = @json($trendData);
-                const bulanDipilih = @json($bulanDipilih);
-
-                const ctxBar = document.getElementById('chartTargetRealisasi');
-                if (ctxBar) {
-                    new Chart(ctxBar, {
-                        type: 'bar',
-                        data: {
-                            labels: chartLabels,
-                            datasets: [
-                                {
-                                    label: 'Target',
-                                    data: chartTarget,
-                                    backgroundColor: 'rgba(148, 163, 184, 0.7)',
-                                    borderRadius: 6,
-                                },
-                                {
-                                    label: 'Realisasi',
-                                    data: chartRealisasi,
-                                    backgroundColor: 'rgba(82, 118, 83, 0.9)',
-                                    borderRadius: 6,
-                                }
-                            ]
-                        },
-                        options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            plugins: {
-                                legend: { position: 'top' },
-                                tooltip: {
-                                    callbacks: {
-                                        title: function (items) {
-                                            const idx = items[0].dataIndex;
-                                            return chartFullNames[idx] || items[0].label;
-                                        }
-                                    }
-                                }
-                            },
-                            scales: {
-                                y: { beginAtZero: true }
-                            }
-                        }
-                    });
-                }
-
-                const ctxTrend = document.getElementById('chartTrenRealisasi');
-                if (ctxTrend) {
-                    const barColors = trendLabels.map((_, idx) => {
-                        if (bulanDipilih !== null && (idx + 1) === bulanDipilih) {
-                            return 'rgba(22, 101, 52, 0.95)';
-                        }
-                        return 'rgba(82, 118, 83, 0.65)';
-                    });
-
-                    new Chart(ctxTrend, {
-                        type: 'bar',
-                        data: {
-                            labels: trendLabels,
-                            datasets: [
-                                {
-                                    label: 'Realisasi',
-                                    data: trendData,
-                                    backgroundColor: barColors,
-                                    borderRadius: 6,
-                                }
-                            ]
-                        },
-                        options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            plugins: {
-                                legend: { display: false }
-                            },
-                            scales: {
-                                y: { beginAtZero: true }
-                            }
-                        }
-                    });
-                }
-            });
-        </script>
     @endif
 </div>
 @endsection

@@ -8,7 +8,6 @@ use App\Models\RealisasiProgram;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class LaporanMonitoringController extends Controller
 {
@@ -231,7 +230,12 @@ class LaporanMonitoringController extends Controller
                 ?? '-';
 
             $wilayahAttrs = $program->wilayah ? $program->wilayah->getAttributes() : [];
-            $namaWilayah = ($wilayahAttrs['kabupaten_kota'] ?? null) ?: ($wilayahAttrs['nama_wilayah'] ?? null) ?: ($wilayahAttrs['kab_kota'] ?? null) ?: ($wilayahAttrs['nama_kabupaten'] ?? null) ?: ($wilayahAttrs['nama'] ?? null) ?: '-';
+            $namaWilayah = ($wilayahAttrs['kabupaten_kota'] ?? null)
+                ?: ($wilayahAttrs['nama_wilayah'] ?? null)
+                ?: ($wilayahAttrs['kab_kota'] ?? null)
+                ?: ($wilayahAttrs['nama_kabupaten'] ?? null)
+                ?: ($wilayahAttrs['nama'] ?? null)
+                ?: '-';
             $provinsi = $wilayahAttrs['provinsi'] ?? '-';
 
             if ($program->tanggal_mulai && $program->tanggal_selesai) {
@@ -247,7 +251,6 @@ class LaporanMonitoringController extends Controller
             return [
                 'id_program' => $program->id_program,
                 'nama_program' => $program->nama_program,
-                'nama_program_pendek' => Str::limit($program->nama_program, 22),
                 'jenis_bantuan' => $namaJenisBantuan,
                 'wilayah' => $namaWilayah,
                 'provinsi' => $provinsi,
@@ -264,41 +267,12 @@ class LaporanMonitoringController extends Controller
         $totalRealisasi = (int) $rekapProgram->sum('realisasi');
         $persentaseCapaian = $totalTarget > 0 ? round(($totalRealisasi / $totalTarget) * 100, 1) : 0.0;
 
-        if ($tahunDipilih === 'semua') {
-            $trendRows = RealisasiProgram::orderBy('tanggal')->get();
-            $groupedByYear = $trendRows->groupBy(fn ($item) => (int) Carbon::parse($item->tanggal)->year);
-            $sortedYears = collect($this->getDaftarTahun())->sort()->values();
-
-            $trendLabels = $sortedYears->map(fn ($y) => (string) $y)->all();
-            $trendData = $sortedYears->map(
-                fn ($y) => (int) ($groupedByYear->get($y)?->sum('jumlah_realisasi') ?? 0)
-            )->all();
-            $judulTren = 'Tren Realisasi per Tahun';
-        } else {
-            $trendRows = RealisasiProgram::whereYear('tanggal', $tahunDipilih)->get();
-            $groupedByMonth = $trendRows->groupBy(fn ($item) => (int) Carbon::parse($item->tanggal)->month);
-
-            $trendLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            $trendData = [];
-            for ($m = 1; $m <= 12; $m++) {
-                $trendData[] = (int) ($groupedByMonth->get($m)?->sum('jumlah_realisasi') ?? 0);
-            }
-            $judulTren = 'Tren Realisasi Bulanan (' . $tahunDipilih . ')';
-        }
-
         return [
             'rekapProgram' => $rekapProgram,
             'totalProgram' => $totalProgram,
             'totalTarget' => $totalTarget,
             'totalRealisasi' => $totalRealisasi,
             'persentaseCapaian' => $persentaseCapaian,
-            'chartLabels' => $rekapProgram->pluck('nama_program_pendek')->all(),
-            'chartFullNames' => $rekapProgram->pluck('nama_program')->all(),
-            'chartTarget' => $rekapProgram->pluck('target')->all(),
-            'chartRealisasi' => $rekapProgram->pluck('realisasi')->all(),
-            'trendLabels' => $trendLabels,
-            'trendData' => $trendData,
-            'judulTren' => $judulTren,
         ];
     }
 }
