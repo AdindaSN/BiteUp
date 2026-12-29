@@ -47,6 +47,11 @@ class PerbandinganTargetRealisasiController extends Controller
             }
         }
 
+        $granularityInput = $request->input('granularity', 'monthly');
+        $granularityDipilih = in_array($granularityInput, ['monthly', 'quarterly'], true)
+            ? $granularityInput
+            : 'monthly';
+
         $wilayahRows = Wilayah::orderBy('provinsi')->orderBy('kabupaten_kota')->get();
         $daftarWilayah = $wilayahRows->map(function ($w) {
             $attrs = $w->getAttributes();
@@ -214,11 +219,29 @@ class PerbandinganTargetRealisasiController extends Controller
             ->take(8)
             ->values();
 
-        // 4. Tren Bulanan Realisasi (line/area chart pendukung)
-        $trenBulanan = $this->buildTrenBulanan($programs, $tahunDipilih);
+        // 4. Tren Bulanan (kompatibilitas PBI-036) + Tren Periode (PBI-037/038)
+        $trenBulanan = $this->buildTrenBulanan($programs, $tahunDipilih, $programDipilihId);
+        $periodeTren = $this->buildPeriodeTren(
+            $programs,
+            $tahunDipilih,
+            $granularityDipilih,
+            $programDipilihId
+        );
 
-        // Insight singkat otomatis untuk pimpinan
-        $insight = $this->buildInsight($items, $topDeficits, $statusCounts, $ringkasanCapaian);
+        // Metadata sinkronisasi data realisasi (AC PBI-037)
+        $syncMeta = $this->buildSyncMeta($programs, $periodeTren, $programDipilihId);
+
+        // Deteksi sinyal anomali & stagnasi/plateau (pondasi PBI-038)
+        $anomaliSignals = $this->detectPeriodeAnomali($periodeTren, $ringkasanCapaian['selisih']);
+
+        // Insight singkat otomatis untuk pimpinan / petugas
+        $insight = $this->buildInsight(
+            $items,
+            $topDeficits,
+            $statusCounts,
+            $ringkasanCapaian,
+            $anomaliSignals
+        );
 
         return view('perbandingan-target-realisasi.index', [
             'items' => $items,
@@ -239,6 +262,9 @@ class PerbandinganTargetRealisasiController extends Controller
             'statusDistribution' => $statusDistribution,
             'wilayahChart' => $wilayahChart,
             'trenBulanan' => $trenBulanan,
+            'periodeTren' => $periodeTren,
+            'syncMeta' => $syncMeta,
+            'anomaliSignals' => $anomaliSignals,
             'insight' => $insight,
             'daftarTahun' => $daftarTahun,
             'daftarBulan' => self::NAMA_BULAN,
@@ -246,6 +272,7 @@ class PerbandinganTargetRealisasiController extends Controller
             'tahunDipilih' => $tahunDipilih,
             'bulanDipilih' => $bulanDipilih,
             'wilayahDipilih' => $wilayahDipilih,
+            'granularityDipilih' => $granularityDipilih,
         ]);
     }
 
@@ -311,23 +338,44 @@ class PerbandinganTargetRealisasiController extends Controller
         return number_format($selisih, 0, ',', '.');
     }
 
-    private function buildTrenBulanan($programs, int|string $tahunDipilih): array
+    private function collectRealisasiRows($programs, ?int $programDipilihId = null)
     {
-        $realisasiPerBulan = array_fill(1, 12, 0);
+        $rows = collect();
 
         foreach ($programs as $program) {
+            if ($programDipilihId !== null && (int) $program->id_program !== $programDipilihId) {
+                continue;
+            }
             foreach ($program->programSasaran as $ps) {
                 foreach ($ps->realisasiProgram as $realisasi) {
-                    if (!$realisasi->tanggal) {
-                        continue;
-                    }
-                    $tgl = Carbon::parse($realisasi->tanggal);
-                    if ($tahunDipilih !== 'semua' && (int) $tgl->year !== (int) $tahunDipilih) {
-                        continue;
-                    }
-                    $bulan = (int) $tgl->month;
-                    $realisasiPerBulan[$bulan] += (int) $realisasi->jumlah_realisasi;
+                    $rows->push($realisasi);
                 }
+            }
+        }
+
+        return $rows;
+    }
+
+    private function buildTrenBulanan($programs, int|string $tahunDipilih, ?int $programDipilihId = null): array
+    {
+        $realisasiPerBulan = array_fill(1, 12, 0);
+        $hasDataPerBulan = array_fill(1, 12, false);
+        $lastActiveMonth = 0;
+
+        foreach ($this->collectRealisasiRows($programs, $programDipilihId) as $realisasi) {
+            if (!$realisasi->tanggal) {
+                continue;
+            }
+            $tgl = Carbon::parse($realisasi->tanggal);
+            if ($tahunDipilih !== 'semua' && (int) $tgl->year !== (int) $tahunDipilih) {
+                continue;
+            }
+            $bulan = (int) $tgl->month;
+            $nilai = (int) $realisasi->jumlah_realisasi;
+            $realisasiPerBulan[$bulan] += $nilai;
+            $hasDataPerBulan[$bulan] = true;
+            if ($bulan > $lastActiveMonth) {
+                $lastActiveMonth = $bulan;
             }
         }
 
@@ -335,18 +383,234 @@ class PerbandinganTargetRealisasiController extends Controller
         $kumulatifSeries = [];
         foreach (range(1, 12) as $bulan) {
             $kumulatif += $realisasiPerBulan[$bulan];
-            $kumulatifSeries[] = $kumulatif;
+            $kumulatifSeries[] = ($lastActiveMonth > 0 && $bulan <= $lastActiveMonth)
+                ? $kumulatif
+                : null;
         }
 
         return [
             'labels' => array_values(self::NAMA_BULAN),
             'bulanan' => array_values($realisasiPerBulan),
             'kumulatif' => $kumulatifSeries,
+            'last_active_month' => $lastActiveMonth,
         ];
     }
 
-    private function buildInsight($items, $topDeficits, array $statusCounts, array $ringkasanCapaian): string
+    private function buildPeriodeTren(
+        $programs,
+        int|string $tahunDipilih,
+        string $granularity,
+        ?int $programDipilihId = null
+    ): array {
+        $rows = $this->collectRealisasiRows($programs, $programDipilihId)
+            ->filter(function ($realisasi) use ($tahunDipilih) {
+                if (!$realisasi->tanggal) {
+                    return false;
+                }
+                if ($tahunDipilih === 'semua') {
+                    return true;
+                }
+                return (int) Carbon::parse($realisasi->tanggal)->year === (int) $tahunDipilih;
+            });
+
+        if ($granularity === 'quarterly') {
+            $buckets = [];
+            foreach (range(1, 4) as $q) {
+                $key = sprintf('%02d', $q);
+                $buckets[$key] = [
+                    'key' => $key,
+                    'label' => $tahunDipilih === 'semua' ? "Q{$q} (Semua Tahun)" : "Q{$q} {$tahunDipilih}",
+                    'nilai' => 0,
+                    'count' => 0,
+                ];
+            }
+
+            foreach ($rows as $row) {
+                $tgl = Carbon::parse($row->tanggal);
+                $q = (int) $tgl->quarter;
+                $key = $tahunDipilih === 'semua'
+                    ? sprintf('%04d-Q%d', (int) $tgl->year, $q)
+                    : sprintf('%02d', $q);
+
+                if (!isset($buckets[$key])) {
+                    $buckets[$key] = [
+                        'key' => $key,
+                        'label' => sprintf('Q%d %d', $q, (int) $tgl->year),
+                        'nilai' => 0,
+                        'count' => 0,
+                    ];
+                }
+                $buckets[$key]['nilai'] += (int) $row->jumlah_realisasi;
+                $buckets[$key]['count']++;
+            }
+
+            ksort($buckets);
+        } else {
+            $buckets = [];
+            if ($tahunDipilih !== 'semua') {
+                foreach (self::NAMA_BULAN as $bulan => $nama) {
+                    $key = sprintf('%02d', $bulan);
+                    $buckets[$key] = [
+                        'key' => $key,
+                        'label' => $nama,
+                        'nilai' => 0,
+                        'count' => 0,
+                    ];
+                }
+            }
+
+            foreach ($rows as $row) {
+                $tgl = Carbon::parse($row->tanggal);
+                $bulan = (int) $tgl->month;
+                $key = $tahunDipilih === 'semua'
+                    ? sprintf('%04d-%02d', (int) $tgl->year, $bulan)
+                    : sprintf('%02d', $bulan);
+
+                if (!isset($buckets[$key])) {
+                    $buckets[$key] = [
+                        'key' => $key,
+                        'label' => (self::NAMA_BULAN[$bulan] ?? $bulan) . ' ' . (int) $tgl->year,
+                        'nilai' => 0,
+                        'count' => 0,
+                    ];
+                }
+                $buckets[$key]['nilai'] += (int) $row->jumlah_realisasi;
+                $buckets[$key]['count']++;
+            }
+
+            ksort($buckets);
+        }
+
+        $labels = [];
+        $values = [];
+        $cumulative = [];
+        $deltas = [];
+        $deltaPcts = [];
+        $counts = [];
+
+        $running = 0;
+        $prevValue = null;
+        $lastActiveIndex = -1;
+        $idx = 0;
+
+        foreach ($buckets as $bucket) {
+            $nilai = (int) $bucket['nilai'];
+            $count = (int) $bucket['count'];
+
+            $labels[] = $bucket['label'];
+            $values[] = $nilai;
+            $counts[] = $count;
+
+            if ($count > 0) {
+                $running += $nilai;
+                $cumulative[] = $running;
+                $lastActiveIndex = $idx;
+            } else {
+                $cumulative[] = null;
+            }
+
+            if ($prevValue === null || $prevValue === 0) {
+                $deltas[] = null;
+                $deltaPcts[] = null;
+            } else {
+                $diff = $nilai - $prevValue;
+                $deltas[] = $diff;
+                $deltaPcts[] = round(($diff / abs($prevValue)) * 100, 1);
+            }
+
+            $prevValue = $nilai;
+            $idx++;
+        }
+
+        if ($lastActiveIndex >= 0) {
+            for ($i = $lastActiveIndex + 1; $i < count($cumulative); $i++) {
+                $cumulative[$i] = null;
+            }
+        }
+
+        return [
+            'granularity' => $granularity,
+            'labels' => $labels,
+            'values' => $values,
+            'cumulative' => $cumulative,
+            'deltas' => $deltas,
+            'delta_pct' => $deltaPcts,
+            'counts' => $counts,
+            'active_periods_count' => collect($counts)->filter(fn ($c) => $c > 0)->count(),
+        ];
+    }
+
+    private function buildSyncMeta($programs, array $periodeTren, ?int $programDipilihId = null): array
     {
+        $rows = $this->collectRealisasiRows($programs, $programDipilihId);
+
+        $latestUpdated = $rows
+            ->map(function ($row) {
+                $ts = $row->updated_at ?? $row->created_at ?? null;
+                return $ts ? Carbon::parse($ts) : null;
+            })
+            ->filter()
+            ->sortByDesc(fn (Carbon $dt) => $dt->timestamp)
+            ->first();
+
+        return [
+            'total_records' => $rows->count(),
+            'active_periods_count' => $periodeTren['active_periods_count'] ?? 0,
+            'last_updated_at' => $latestUpdated
+                ? $latestUpdated->timezone(config('app.timezone', 'Asia/Jakarta'))->format('d M Y H:i')
+                : '-',
+        ];
+    }
+
+    private function detectPeriodeAnomali(array $periodeTren, int|float $totalSelisih): array
+    {
+        $signals = [];
+        $labels = $periodeTren['labels'] ?? [];
+        $values = $periodeTren['values'] ?? [];
+        $counts = $periodeTren['counts'] ?? [];
+        $deltaPcts = $periodeTren['delta_pct'] ?? [];
+
+        $countAll = count($values);
+        for ($i = 1; $i < $countAll; $i++) {
+            if (($counts[$i] ?? 0) === 0 && ($counts[$i - 1] ?? 0) === 0) {
+                continue;
+            }
+
+            $pct = $deltaPcts[$i] ?? null;
+            if ($pct !== null && $pct <= -50) {
+                $signals[] = [
+                    'type' => 'drop',
+                    'label' => $labels[$i] ?? ('Periode ' . ($i + 1)),
+                    'message' => "Penurunan tajam {$pct}% dibanding periode sebelumnya",
+                ];
+            } elseif ($pct !== null && $pct >= 100) {
+                $signals[] = [
+                    'type' => 'spike',
+                    'label' => $labels[$i] ?? ('Periode ' . ($i + 1)),
+                    'message' => "Lonjakan signifikan +{$pct}% dibanding periode sebelumnya",
+                ];
+            }
+
+            // Plateau: realisasi sama/stagnan saat masih defisit agregat
+            if ($totalSelisih < 0 && ($counts[$i] ?? 0) > 0 && ($values[$i] ?? 0) === ($values[$i - 1] ?? 0)) {
+                $signals[] = [
+                    'type' => 'plateau',
+                    'label' => $labels[$i] ?? ('Periode ' . ($i + 1)),
+                    'message' => 'Realisasi stagnan (plateau) saat masih terdapat defisit target',
+                ];
+            }
+        }
+
+        return $signals;
+    }
+
+    private function buildInsight(
+        $items,
+        $topDeficits,
+        array $statusCounts,
+        array $ringkasanCapaian,
+        array $anomaliSignals = []
+    ): string {
         if ($items->isEmpty()) {
             return 'Belum ada data program yang sesuai dengan filter aktif.';
         }
@@ -367,6 +631,11 @@ class PerbandinganTargetRealisasiController extends Controller
 
         if ($ringkasanCapaian['persentase'] !== null) {
             $parts[] = 'capaian agregat ' . number_format($ringkasanCapaian['persentase'], 1, ',', '.') . '%';
+        }
+
+        $plateauCount = collect($anomaliSignals)->where('type', 'plateau')->count();
+        if ($plateauCount > 0) {
+            $parts[] = $plateauCount . ' sinyal plateau terdeteksi';
         }
 
         return implode(' · ', $parts) . '.';

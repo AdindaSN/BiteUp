@@ -22,6 +22,16 @@
         $labelWilayahAktif = $foundWilayah['label'] ?? (string) $wilayahDipilih;
     }
 
+    $granularityAktif = $granularityDipilih ?? 'monthly';
+    $periodeTrenData = $periodeTren ?? [];
+    $hasPeriodeTren = !empty($periodeTrenData['labels'] ?? []);
+    $syncMetaData = $syncMeta ?? [
+        'total_records' => 0,
+        'active_periods_count' => 0,
+        'last_updated_at' => '-',
+    ];
+    $anomaliList = collect($anomaliSignals ?? []);
+
     $badgeStyle = function (?string $badgeClass): string {
         return match ($badgeClass) {
             'success' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -53,7 +63,8 @@
 
     $periodeLabel = 'Periode: ' . ($tahunDipilih === 'semua' ? 'Semua Tahun' : 'Tahun ' . $tahunDipilih)
         . ($bulanDipilih !== null ? ' · ' . $namaBulanAktif : '')
-        . ($wilayahDipilih !== 'semua' ? ' · ' . $labelWilayahAktif : '');
+        . ($wilayahDipilih !== 'semua' ? ' · ' . $labelWilayahAktif : '')
+        . ' · ' . ($granularityAktif === 'quarterly' ? 'Triwulanan' : 'Bulanan');
 @endphp
 
 <div class="space-y-6">
@@ -64,7 +75,7 @@
                 Monitoring Target vs Realisasi (Gap &amp; Capaian)
             </h1>
             <p class="text-sm text-slate-500 mt-1">
-                Analisis persentase pencapaian, selisih target-realisasi, dan tren program untuk pimpinan (F-12).
+                Analisis persentase pencapaian, selisih target-realisasi, dan tren program berdasarkan periode (F-12).
             </p>
         </div>
 
@@ -89,6 +100,30 @@
         <div class="bg-brand-50 border border-brand-100 rounded-2xl px-4 py-3 text-xs sm:text-sm text-brand-900 flex items-center gap-2.5">
             <span class="w-2 h-2 rounded-full bg-[#527653] flex-shrink-0"></span>
             <span>{{ $insight }}</span>
+        </div>
+    @endif
+
+    <!-- SINYAL ANOMALI & STAGNASI (PONDASI PBI-038) -->
+    @if($anomaliList->isNotEmpty())
+        <div class="bg-amber-50/70 border border-amber-200 rounded-2xl px-4 py-3.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-amber-800 mb-2">
+                Sinyal Anomali &amp; Stagnasi Periode
+            </div>
+            <div class="flex flex-wrap gap-2">
+                @foreach($anomaliList as $signal)
+                    @php
+                        $signalTone = match ($signal['type'] ?? '') {
+                            'drop' => 'bg-rose-50 text-rose-700 border-rose-200',
+                            'spike' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                            default => 'bg-amber-100/80 text-amber-900 border-amber-300',
+                        };
+                    @endphp
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border {{ $signalTone }}">
+                        <strong>{{ $signal['label'] ?? 'Periode' }}</strong>
+                        <span>· {{ $signal['message'] ?? '' }}</span>
+                    </span>
+                @endforeach
+            </div>
         </div>
     @endif
 
@@ -119,7 +154,15 @@
                 </select>
             </div>
 
-            <div class="sm:col-span-3">
+            <div class="sm:col-span-2">
+                <label for="granularity" class="block text-xs font-semibold text-slate-600 mb-1.5">Periode Tren</label>
+                <select name="granularity" id="granularity" onchange="this.form.submit()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:border-[#527653] focus:ring-0">
+                    <option value="monthly" {{ $granularityAktif === 'monthly' ? 'selected' : '' }}>Bulanan</option>
+                    <option value="quarterly" {{ $granularityAktif === 'quarterly' ? 'selected' : '' }}>Triwulanan</option>
+                </select>
+            </div>
+
+            <div class="sm:col-span-2">
                 <label for="wilayah" class="block text-xs font-semibold text-slate-600 mb-1.5">Wilayah</label>
                 <select name="wilayah" id="wilayah" onchange="this.form.submit()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:border-[#527653] focus:ring-0">
                     <option value="semua" {{ $wilayahDipilih === 'semua' ? 'selected' : '' }}>Semua Wilayah</option>
@@ -131,7 +174,7 @@
                 </select>
             </div>
 
-            <div class="sm:col-span-3">
+            <div class="sm:col-span-2">
                 <label for="program_id" class="block text-xs font-semibold text-slate-600 mb-1.5">Fokus Program</label>
                 <select name="program_id" id="program_id" onchange="this.form.submit()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:border-[#527653] focus:ring-0">
                     <option value="">Semua Program</option>
@@ -154,23 +197,33 @@
         </form>
 
         <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-            <div>
-                Periode aktif:
-                <span class="font-semibold text-slate-700">{{ $tahunDipilih === 'semua' ? 'Semua Tahun' : $tahunDipilih }}</span>
-                ·
-                <span class="font-semibold text-slate-700">{{ $namaBulanAktif }}</span>
-                ·
-                <span class="font-semibold text-slate-700">{{ $labelWilayahAktif }}</span>
+            <div class="flex flex-wrap items-center gap-2">
+                <span>
+                    Periode aktif:
+                    <strong class="text-slate-700">{{ $tahunDipilih === 'semua' ? 'Semua Tahun' : $tahunDipilih }}</strong>
+                    · <strong class="text-slate-700">{{ $namaBulanAktif }}</strong>
+                    · <strong class="text-slate-700">{{ $labelWilayahAktif }}</strong>
+                </span>
+                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">
+                    {{ $syncMetaData['total_records'] }} data realisasi
+                </span>
+                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">
+                    {{ $syncMetaData['active_periods_count'] }} periode aktif
+                </span>
             </div>
-            @if($totalTargetNum === 0 && $totalProgram > 0)
-                <span class="inline-flex items-center gap-1.5 text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg font-medium">
-                    Target agregat masih 0 — persentase dinormalkan agar bebas pembagian nol
-                </span>
-            @elseif($totalRealisasiNum === 0 && $totalTargetNum > 0)
-                <span class="inline-flex items-center gap-1.5 text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg font-medium">
-                    Realisasi masih 0 — seluruh target tercatat sebagai kekurangan
-                </span>
-            @endif
+
+            <div class="flex flex-wrap items-center gap-2">
+                <span>Update terakhir: <strong class="text-slate-700">{{ $syncMetaData['last_updated_at'] }}</strong></span>
+                @if($totalTargetNum === 0 && $totalProgram > 0)
+                    <span class="inline-flex items-center gap-1.5 text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg font-medium">
+                        Target agregat masih 0 — bebas pembagian nol
+                    </span>
+                @elseif($totalRealisasiNum === 0 && $totalTargetNum > 0)
+                    <span class="inline-flex items-center gap-1.5 text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg font-medium">
+                        Realisasi masih 0 — seluruh target tercatat sebagai kekurangan
+                    </span>
+                @endif
+            </div>
         </div>
     </div>
 
@@ -272,8 +325,12 @@
         </div>
 
         <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-            <h2 class="text-base font-bold text-slate-800">Distribusi Status Pencapaian</h2>
-            <p class="text-xs text-slate-500 mb-4">Proporsi status berdasarkan guard pembagi nol &amp; ambang capaian.</p>
+            <div class="flex items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800">Distribusi Status Pencapaian</h2>
+                    <p class="text-xs text-slate-500">Klik segmen untuk cross-filter tabel di bawah.</p>
+                </div>
+            </div>
             @if($itemsCollection->isEmpty())
                 <div class="py-10 text-center text-sm text-slate-500">Belum ada data status.</div>
             @else
@@ -284,11 +341,11 @@
         </div>
     </div>
 
-    <!-- DIAGRAM PENDUKUNG: WILAYAH & TREN BULANAN -->
+    <!-- DIAGRAM PENDUKUNG: WILAYAH & TREN PERIODE -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
             <h2 class="text-base font-bold text-slate-800">Target vs Realisasi per Wilayah</h2>
-            <p class="text-xs text-slate-500 mb-4">Perbandingan agregat wilayah (termasuk fallback Belum Terpetakan).</p>
+            <p class="text-xs text-slate-500 mb-4">Klik bar wilayah untuk cross-filter tabel diagnosis di bawah.</p>
             @if(collect($wilayahChart ?? [])->isEmpty())
                 <div class="py-10 text-center text-sm text-slate-500">Belum ada data wilayah.</div>
             @else
@@ -299,8 +356,14 @@
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-            <h2 class="text-base font-bold text-slate-800">Tren Realisasi Bulanan &amp; Kumulatif</h2>
-            <p class="text-xs text-slate-500 mb-4">Pergerakan realisasi sepanjang tahun terpilih.</p>
+            <div class="flex items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800">
+                        Perkembangan Realisasi {{ $granularityAktif === 'quarterly' ? 'Triwulanan' : 'Bulanan' }} &amp; Kumulatif
+                    </h2>
+                    <p class="text-xs text-slate-500">Kumulatif berhenti di periode aktif terakhir agar ekor kosong tidak menyesatkan.</p>
+                </div>
+            </div>
             <div class="h-64">
                 <canvas id="trenBulananCanvas"></canvas>
             </div>
@@ -310,11 +373,15 @@
     <!-- TABEL DIAGNOSIS GAP -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-            <h2 class="text-sm font-bold text-slate-800">Rincian Selisih &amp; Capaian per Program</h2>
-            <div class="flex items-center gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-sm font-bold text-slate-800">Rincian Selisih &amp; Capaian per Program</h2>
+                <span id="crossFilterIndicator" class="hidden px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
                 <button type="button" data-filter-status="all" class="status-filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-white font-semibold">Semua</button>
                 <button type="button" data-filter-status="gap" class="status-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold">Ada Kekurangan</button>
                 <button type="button" data-filter-status="done" class="status-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold">Tercapai</button>
+                <button type="button" id="resetCrossFilterBtn" class="hidden px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold">Reset Grafik</button>
             </div>
         </div>
 
@@ -335,14 +402,20 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse($itemsCollection as $i => $row)
                         @php
-                            $isDone = ($row['status_code'] ?? '') === 'tercapai';
+                            $statusCodeRow = $row['status_code'] ?? '';
+                            $isDone = $statusCodeRow === 'tercapai';
+                            $wilayahRow = $row['wilayah'] ?: 'Belum Terpetakan';
                             $barWidth = (int) ($row['progress_width'] ?? 0);
                             $selisihRow = (int) ($row['selisih'] ?? ($row['realisasi'] - $row['target']));
                         @endphp
-                        <tr class="hover:bg-slate-50/70 transition" data-row-status="{{ $isDone ? 'done' : 'gap' }}">
+                        <tr class="hover:bg-slate-50/70 transition"
+                            data-diagnosis-row
+                            data-row-status="{{ $isDone ? 'done' : 'gap' }}"
+                            data-status-code="{{ $statusCodeRow }}"
+                            data-wilayah="{{ $wilayahRow }}">
                             <td class="px-4 py-3 text-slate-500">{{ $i + 1 }}</td>
                             <td class="px-4 py-3 font-semibold text-slate-800">{{ $row['nama_program'] }}</td>
-                            <td class="px-4 py-3 text-slate-600">{{ $row['wilayah'] ?: 'Belum Terpetakan' }}</td>
+                            <td class="px-4 py-3 text-slate-600">{{ $wilayahRow }}</td>
                             <td class="px-4 py-3 text-right font-medium text-sky-700">{{ number_format($row['target'], 0, ',', '.') }}</td>
                             <td class="px-4 py-3 text-right font-semibold text-[#527653]">{{ number_format($row['realisasi'], 0, ',', '.') }}</td>
                             <td class="px-4 py-3 text-right font-semibold {{ $selisihRow >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
@@ -395,6 +468,67 @@
     <script>
         (function () {
             if (typeof Chart === 'undefined') return;
+
+            const crossState = {
+                group: 'all', // all | gap | done
+                wilayah: null,
+                statusCode: null,
+            };
+
+            const indicator = document.getElementById('crossFilterIndicator');
+            const resetBtn = document.getElementById('resetCrossFilterBtn');
+            const statusButtons = document.querySelectorAll('.status-filter-btn');
+
+            function syncFilterButtons() {
+                statusButtons.forEach((btn) => {
+                    const active = btn.dataset.filterStatus === crossState.group;
+                    btn.className = active
+                        ? 'status-filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-white font-semibold'
+                        : 'status-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold';
+                });
+            }
+
+            function applyTableFilters() {
+                const rows = document.querySelectorAll('[data-diagnosis-row]');
+                rows.forEach((row) => {
+                    const matchGroup = crossState.group === 'all' || row.dataset.rowStatus === crossState.group;
+                    const matchWilayah = !crossState.wilayah || row.dataset.wilayah === crossState.wilayah;
+                    const matchStatus = !crossState.statusCode || row.dataset.statusCode === crossState.statusCode;
+                    row.classList.toggle('hidden', !(matchGroup && matchWilayah && matchStatus));
+                });
+
+                const parts = [];
+                if (crossState.wilayah) parts.push(`Wilayah: ${crossState.wilayah}`);
+                if (crossState.statusCode) parts.push(`Status: ${crossState.statusCode.replaceAll('_', ' ')}`);
+
+                if (indicator && resetBtn) {
+                    if (parts.length > 0) {
+                        indicator.textContent = `Filter Grafik: ${parts.join(' · ')}`;
+                        indicator.classList.remove('hidden');
+                        resetBtn.classList.remove('hidden');
+                    } else {
+                        indicator.classList.add('hidden');
+                        resetBtn.classList.add('hidden');
+                    }
+                }
+                syncFilterButtons();
+            }
+
+            statusButtons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    crossState.group = btn.dataset.filterStatus || 'all';
+                    applyTableFilters();
+                });
+            });
+
+            if (resetBtn) {
+                resetBtn.addEventListener('click', () => {
+                    crossState.wilayah = null;
+                    crossState.statusCode = null;
+                    crossState.group = 'all';
+                    applyTableFilters();
+                });
+            }
 
             const trenCanvas = document.getElementById('trenCapaianChart');
             if (trenCanvas) {
@@ -469,8 +603,8 @@
                                 grid: { display: false },
                                 ticks: {
                                     color: '#475569',
-                                    maxRotation: 0,
-                                    autoSkip: false
+                                    maxRotation: 30,
+                                    autoSkip: true
                                 }
                             },
                             y: {
@@ -513,6 +647,7 @@
 
             const distData = @json($statusDistribution ?? ['labels' => [], 'counts' => [], 'colors' => []]);
             const distCanvas = document.getElementById('statusDistChart');
+            const statusCodesMap = ['tercapai', 'mendekati', 'kurang_target', 'belum_ada_target'];
             if (distCanvas && (distData.counts || []).some((n) => n > 0)) {
                 new Chart(distCanvas, {
                     type: 'doughnut',
@@ -528,7 +663,13 @@
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        plugins: { legend: { position: 'bottom' } }
+                        plugins: { legend: { position: 'bottom' } },
+                        onClick: (_event, elements) => {
+                            if (!elements.length) return;
+                            const code = statusCodesMap[elements[0].index] || null;
+                            crossState.statusCode = crossState.statusCode === code ? null : code;
+                            applyTableFilters();
+                        }
                     }
                 });
             }
@@ -548,46 +689,86 @@
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        scales: { y: { beginAtZero: true } }
+                        scales: { y: { beginAtZero: true } },
+                        onClick: (_event, elements) => {
+                            if (!elements.length) return;
+                            const w = wilayahData[elements[0].index]?.wilayah || null;
+                            crossState.wilayah = crossState.wilayah === w ? null : w;
+                            applyTableFilters();
+                        }
                     }
                 });
             }
 
+            const periodeTren = @json($periodeTren ?? []);
             const trenBulanan = @json($trenBulanan ?? ['labels' => [], 'bulanan' => [], 'kumulatif' => []]);
             const trenBulananCanvas = document.getElementById('trenBulananCanvas');
             if (trenBulananCanvas) {
+                const usePeriode = Array.isArray(periodeTren.labels) && periodeTren.labels.length > 0;
+                const labels = usePeriode ? periodeTren.labels : (trenBulanan.labels || []);
+                const values = usePeriode ? (periodeTren.values || []) : (trenBulanan.bulanan || []);
+                const cumulative = usePeriode ? (periodeTren.cumulative || []) : (trenBulanan.kumulatif || []);
+                const deltas = usePeriode ? (periodeTren.deltas || []) : [];
+                const deltaPcts = usePeriode ? (periodeTren.delta_pct || []) : [];
+
                 new Chart(trenBulananCanvas, {
                     type: 'line',
                     data: {
-                        labels: trenBulanan.labels,
+                        labels,
                         datasets: [
-                            { label: 'Realisasi Bulanan', data: trenBulanan.bulanan, borderColor: '#527653', backgroundColor: 'rgba(82, 118, 83, 0.15)', fill: true, tension: 0.35 },
-                            { label: 'Kumulatif', data: trenBulanan.kumulatif, borderColor: '#1e382b', borderDash: [5, 5], tension: 0.3 }
+                            {
+                                label: 'Realisasi Periode',
+                                data: values,
+                                borderColor: '#527653',
+                                backgroundColor: 'rgba(82, 118, 83, 0.15)',
+                                fill: true,
+                                tension: 0.35
+                            },
+                            {
+                                label: 'Kumulatif (Periode Aktif)',
+                                data: cumulative,
+                                borderColor: '#1e382b',
+                                borderDash: [5, 5],
+                                spanGaps: false,
+                                tension: 0.3
+                            }
                         ]
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        scales: { y: { beginAtZero: true } }
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { position: 'top', labels: { padding: 14 } },
+                            tooltip: {
+                                callbacks: {
+                                    afterBody: (items) => {
+                                        if (!items.length || !deltas.length) return [];
+                                        const idx = items[0].dataIndex;
+                                        const diff = deltas[idx];
+                                        if (diff === null || diff === undefined) {
+                                            return ['Perubahan vs periode lalu: -'];
+                                        }
+                                        const sign = diff > 0 ? '+' : '';
+                                        const pct = deltaPcts[idx];
+                                        const pctText = (pct !== null && pct !== undefined) ? ` (${sign}${pct}%)` : '';
+                                        return [`Perubahan vs periode lalu: ${sign}${Number(diff).toLocaleString('id-ID')}${pctText}`];
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                ticks: {
+                                    autoSkip: true,
+                                    maxRotation: 30
+                                }
+                            },
+                            y: { beginAtZero: true }
+                        }
                     }
                 });
             }
-
-            const buttons = document.querySelectorAll('.status-filter-btn');
-            const rows = document.querySelectorAll('tbody tr[data-row-status]');
-            buttons.forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    const targetStatus = btn.dataset.filterStatus;
-                    buttons.forEach((b) => {
-                        b.className = 'status-filter-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold';
-                    });
-                    btn.className = 'status-filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-white font-semibold';
-                    rows.forEach((tr) => {
-                        const show = targetStatus === 'all' || tr.dataset.rowStatus === targetStatus;
-                        tr.classList.toggle('hidden', !show);
-                    });
-                });
-            });
         })();
     </script>
 @endpush
