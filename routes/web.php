@@ -16,8 +16,8 @@ use App\Http\Controllers\WilayahController;
 use App\Http\Controllers\IndikatorController;
 use App\Http\Controllers\DataWilayahFsvaController;
 use App\Http\Controllers\PerencanaanProgramController;
+use App\Http\Controllers\RealisasiProgramController;
 
-// Halaman utama (Landing Page Publik BiteUp)
 Route::get('/', function () {
     $tahunTerbaru = \App\Models\HasilIkp::max('tahun') ?? date('Y');
     $totalWilayah = \App\Models\Wilayah::count();
@@ -36,7 +36,6 @@ Route::get('/', function () {
     }
     $totalPenerima = \App\Models\ProgramSasaran::sum('target_jumlah') ?? 0;
 
-    // Agregasi rata-rata skor IKP per provinsi untuk peta publik FSVA
     $petaProvinsi = $hasilIkp
         ->filter(fn($r) => $r->wilayah && !empty($r->wilayah->provinsi))
         ->groupBy(fn($r) => strtoupper(trim($r->wilayah->provinsi)))
@@ -68,7 +67,6 @@ Route::get('/', function () {
     ));
 })->name('home');
 
-// Route untuk pengguna yang belum login
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])
         ->name('login');
@@ -83,13 +81,11 @@ Route::middleware('guest')->group(function () {
         ->name('register.post');
 });
 
-// Route untuk pengguna yang sudah login
 Route::middleware('auth')->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
 
-    // Pengaturan Profil Mandiri Pengguna (Semua Role)
     Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
@@ -144,9 +140,6 @@ Route::middleware('auth')->group(function () {
             ->where('tahun', $tahunFilter)
             ->get();
 
-        // ==========================================
-        // LOGIKA RINGKASAN SEBARAN WILAYAH (PBI-007)
-        // ==========================================
         $ringkasanPrioritas = [
             'Sangat Prioritas' => $hasilIkpRows->filter(fn($r) => (float) $r->skor_ikp < 45.60)->count(),
             'Prioritas'        => $hasilIkpRows->filter(fn($r) => (float) $r->skor_ikp >= 45.60 && (float) $r->skor_ikp <= 53.42)->count(),
@@ -175,7 +168,6 @@ Route::middleware('auth')->group(function () {
             ->take(6)
             ->get();
 
-        // Statistik analitik khusus Petugas Data Wilayah (Role 1)
         $totalWilayah = \App\Models\Wilayah::count();
         $totalKabKota = \App\Models\Wilayah::whereNotNull('kabupaten_kota')
             ->where('kabupaten_kota', '!=', '')
@@ -283,11 +275,9 @@ Route::middleware('auth')->group(function () {
         ));
     })->name('dashboard');
 
-    // Pengelolaan Data Kelompok Sasaran (PBI-011)
     Route::get('/kelompok-sasaran', [KelompokSasaranController::class, 'index'])
         ->name('kelompok-sasaran.index');
 
-    // Menambahkan Data Kelompok Sasaran (PBI-012)
     Route::middleware('role:3,4')->group(function () {
         Route::get('/kelompok-sasaran/create', [KelompokSasaranController::class, 'create'])
             ->name('kelompok-sasaran.create');
@@ -295,7 +285,6 @@ Route::middleware('auth')->group(function () {
             ->name('kelompok-sasaran.store');
     });
 
-    // Mengubah Data Kelompok Sasaran (PBI-013)
     Route::middleware('role:3,4')->group(function () {
         Route::get('/kelompok-sasaran/{kelompokSasaran}/edit', [KelompokSasaranController::class, 'edit'])
             ->name('kelompok-sasaran.edit');
@@ -303,15 +292,12 @@ Route::middleware('auth')->group(function () {
             ->name('kelompok-sasaran.update');
     });
 
-    // Menghapus Data Kelompok Sasaran (PBI-014)
     Route::middleware('role:3,4')->group(function () {
         Route::delete('/kelompok-sasaran/{kelompokSasaran}', [KelompokSasaranController::class, 'destroy'])
             ->name('kelompok-sasaran.destroy');
     });
 
-    // Petugas Data Wilayah (Role 1), Pimpinan (Role 2), & Admin (Role 4)
     Route::middleware('role:1,2,4')->group(function () {
-        // PBI-001 & PBI-002: Manajemen Data Wilayah
         Route::get('/wilayah', [WilayahController::class, 'index'])
             ->name('wilayah.index');
         Route::get('/wilayah/create', [WilayahController::class, 'create'])
@@ -325,50 +311,40 @@ Route::middleware('auth')->group(function () {
         Route::delete('/wilayah/{wilayah}', [WilayahController::class, 'destroy'])
             ->name('wilayah.destroy');
 
-        // PBI-020: Daftar Master Indikator Ketahanan Pangan & Gizi
         Route::get('/master-indikator', [IndikatorController::class, 'index'])
             ->name('master-indikator.index');
 
-        // PBI-021: Tambah Master Indikator Baru
         Route::get('/master-indikator/create', [IndikatorController::class, 'create'])
             ->name('master-indikator.create');
         Route::post('/master-indikator', [IndikatorController::class, 'store'])
             ->name('master-indikator.store');
 
-        // PBI-022: Perbarui Master Indikator
         Route::get('/master-indikator/{indikator}/edit', [IndikatorController::class, 'edit'])
             ->name('master-indikator.edit');
         Route::put('/master-indikator/{indikator}', [IndikatorController::class, 'update'])
             ->name('master-indikator.update');
 
-        // PBI-005 & PBI-006: Data Wilayah & FSVA
         Route::get('/data-wilayah', [DataWilayahFsvaController::class, 'index'])
             ->name('data-wilayah.index');
 
-        // PBI-005: Route Ringkasan Indikator Utama
         Route::get('/ringkasan-indikator', [DataIndikatorController::class, 'ringkasan'])
             ->name('indikator.ringkasan');
 
-        // PBI-008: Halaman Data Indikator per Wilayah
         Route::get('/indikator-wilayah', [DataIndikatorController::class, 'index'])
             ->name('indikator-wilayah.index');
 
-        // PBI-009: Pengelompokan Wilayah Berdasarkan Prioritas
         Route::get('/prioritas-wilayah', [PrioritasWilayahController::class, 'index'])
             ->name('prioritas-wilayah.index');
 
         Route::post('/prioritas-wilayah/proses', [PrioritasWilayahController::class, 'prosesPengelompokan'])
             ->name('prioritas-wilayah.proses');
 
-        // PBI-010: Melihat Hasil Identifikasi Wilayah Prioritas
         Route::get('/hasil-identifikasi', [HasilIdentifikasiController::class, 'index'])
             ->name('hasil-identifikasi.index');
     });
 
-    // Daftar & Detail Program Bantuan (dapat dilihat seluruh role terautentikasi)
     Route::get('/program', [ProgramController::class, 'index'])->name('program.index');
 
-    // PBI-017 & PBI-018: Tambah, Edit, & Hapus Program Bantuan (khusus Petugas Program & Admin)
     Route::middleware('role:3,4')->group(function () {
         Route::get('/program/create', [ProgramController::class, 'create'])->name('program.create');
         Route::post('/program', [ProgramController::class, 'store'])->name('program.store');
@@ -376,14 +352,16 @@ Route::middleware('auth')->group(function () {
         Route::put('/program/{id}', [ProgramController::class, 'update'])->name('program.update');
         Route::delete('/program/{id}', [ProgramController::class, 'destroy'])->name('program.destroy');
 
-        // F-10 (PBI-029, PBI-030, PBI-031): Perencanaan Program Bantuan
         Route::resource('perencanaan-program', PerencanaanProgramController::class);
+
+        Route::get('/realisasi-program', [RealisasiProgramController::class, 'index'])->name('realisasi.index');
+        Route::post('/realisasi-program', [RealisasiProgramController::class, 'store'])->name('realisasi.store');
+        Route::get('/realisasi-program/{id}/edit', [RealisasiProgramController::class, 'edit'])->name('realisasi.edit');
+        Route::put('/realisasi-program/{id}', [RealisasiProgramController::class, 'update'])->name('realisasi.update');
     });
 
-    // PBI-019: Route Detail / Show Program Bantuan (diletakkan setelah /program/create)
     Route::get('/program/{id}', [ProgramController::class, 'show'])->name('program.show');
 
-    // Pengelolaan Target Program (PBI-014)
     Route::get('/target-program', [ProgramSasaranController::class, 'index'])
         ->name('target-program.index');
 
@@ -403,7 +381,6 @@ Route::middleware('auth')->group(function () {
         Route::delete('/target-program/{id}', [ProgramSasaranController::class, 'destroy'])
             ->name('target-program.destroy');
 
-        // API FSVA untuk formulir target program
         Route::get('/target-program/api/fsva', [ProgramSasaranController::class, 'getFsvaData'])
             ->name('target-program.api.fsva');
 
@@ -412,21 +389,11 @@ Route::middleware('auth')->group(function () {
     });
 });
 
-// Autentikasi bawaan Laravel/BiteUp (jika ada)
-// Auth::routes();
-
-// Group rute yang memerlukan autentikasi
 Route::middleware(['auth'])->group(function () {
-    
-    // Rute PBI-005: Ringkasan Indikator Utama
     Route::get('/ringkasan-indikator', [DataIndikatorController::class, 'ringkasan'])->name('indikator.ringkasan');
-
-    // Rute PBI-006: Visualisasi Statistik dan Grafik Tren
     Route::get('/grafik-tren-indikator', [DataIndikatorController::class, 'grafikTren'])->name('indikator.grafik-tren');
-
 });
 
-// Route khusus Pengelola Sistem Bapanas (Role ID 4)
 Route::middleware(['auth', 'role:4'])
     ->prefix('admin')
     ->name('admin.')
@@ -442,7 +409,6 @@ Route::middleware(['auth', 'role:4'])
             ->name('pengguna.reject');
     });
 
-// PBI-026: Memilih Periode Laporan Monitoring
 Route::middleware(['auth', 'role:2,4,5'])->group(function () {
     Route::get('/laporan-monitoring', [\App\Http\Controllers\LaporanMonitoringController::class, 'index'])
         ->name('laporan-monitoring.index');
@@ -452,7 +418,7 @@ Route::middleware(['auth', 'role:2,4,5'])->group(function () {
         ->name('laporan-monitoring.export-excel');
 });
 
-Route::middleware(['auth', 'role:1,2,4'])->group(function () {
+Route::middleware(['auth', 'role:1,2,3,4'])->group(function () {
     Route::get('/visualisasi-prioritas', [VisualisasiController::class, 'index'])
         ->name('visualisasi.index');
 
@@ -460,5 +426,5 @@ Route::middleware(['auth', 'role:1,2,4'])->group(function () {
         ->name('visualisasi.data');
     
     Route::get('/visualisasi-prioritas/wilayah/{wilayah}', [VisualisasiController::class, 'detailWilayah'])
-    ->name('visualisasi-prioritas.wilayah.detail');
+        ->name('visualisasi-prioritas.wilayah.detail');
 });

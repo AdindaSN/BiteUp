@@ -221,6 +221,19 @@
                         </svg>
                         <span class="sidebar-label transition-opacity duration-200">Dashboard</span>
                     </a>
+
+                    @auth
+                        @if(in_array((int) Auth::user()->id_roles, [1, 2, 3, 4], true) && Route::has('visualisasi.index'))
+                            <a href="{{ route('visualisasi.index') }}"
+                               title="Visualisasi Prioritas"
+                               class="sidebar-nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium {{ request()->routeIs('visualisasi.*') ? 'is-active bg-[#527653] text-white shadow-sm' : 'text-emerald-100/90 hover:bg-white/10 hover:text-white' }}">
+                                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                                </svg>
+                                <span class="sidebar-label transition-opacity duration-200">Visualisasi Prioritas</span>
+                            </a>
+                        @endif
+                    @endauth
                 </div>
 
                 @auth
@@ -314,17 +327,6 @@
                         </div>
                     @endif
 
-                            @if(Route::has('visualisasi.index'))
-                                <a href="{{ route('visualisasi.index') }}"
-                                    title="Visualisasi Prioritas"
-                                    class="sidebar-nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium {{ request()->routeIs('visualisasi.*') ? 'is-active bg-[#527653] text-white shadow-sm' : 'text-emerald-100/90 hover:bg-white/10 hover:text-white' }}">
-                                     <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-                                     </svg>
-                                     <span class="sidebar-label transition-opacity duration-200">Visualisasi Prioritas</span>
-                         </a>
-                    @endif
-
                     <!-- MENU LAPORAN & MONITORING -->
                     @if(in_array($userRole, [2, 4, 5], true))
                         <div class="space-y-1 pt-2 border-t border-white/10 nav-group-animate" style="animation-delay: 0.14s;">
@@ -393,6 +395,17 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                                     </svg>
                                     <span class="sidebar-label transition-opacity duration-200">Target Program</span>
+                                </a>
+                            @endif
+
+                            @if(Route::has('realisasi.index'))
+                                <a href="{{ route('realisasi.index') }}"
+                                   title="Realisasi Program"
+                                   class="sidebar-nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium {{ request()->routeIs('realisasi.*') ? 'is-active bg-[#527653] text-white shadow-sm' : 'text-emerald-100/90 hover:bg-white/10 hover:text-white' }}">
+                                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <span class="sidebar-label transition-opacity duration-200">Realisasi Program</span>
                                 </a>
                             @endif
                         </div>
