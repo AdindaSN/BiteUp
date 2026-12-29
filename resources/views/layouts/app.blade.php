@@ -143,6 +143,7 @@
             }
         }
     </style>
+    @stack('styles')
 </head>
 <body class="bg-[#F8F9FA] text-[#29352E] min-h-screen flex antialiased">
 
@@ -531,12 +532,10 @@
             const closeBtn = document.getElementById('closeSidebarBtn');
             const collapseBtn = document.getElementById('desktopCollapseBtn');
 
-            // Pulihkan state mini-sidebar dari localStorage pada desktop
             if (localStorage.getItem('biteup_sidebar_collapsed') === '1') {
                 sidebar?.classList.add('is-collapsed');
             }
 
-            // Toggle collapse di desktop
             collapseBtn?.addEventListener('click', () => {
                 sidebar.classList.toggle('is-collapsed');
                 localStorage.setItem(
@@ -545,7 +544,6 @@
                 );
             });
 
-            // Buka drawer mobile dengan animasi fade-in
             function openMobileSidebar() {
                 sidebar?.classList.remove('-translate-x-full');
                 if (overlay) {
@@ -554,7 +552,6 @@
                 }
             }
 
-            // Tutup drawer mobile dengan animasi fade-out
             function closeMobileSidebar() {
                 sidebar?.classList.add('-translate-x-full');
                 if (overlay) {
@@ -569,5 +566,6 @@
         })();
     </script>
 
+    @stack('scripts')
 </body>
 </html>
