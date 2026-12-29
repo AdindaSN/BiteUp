@@ -258,7 +258,7 @@
                                     <span class="sidebar-label transition-opacity duration-200">Daftar Wilayah</span>
                                 </a>
                             @endif
-                            
+
                             @if(Route::has('master-indikator.index'))
                                 <a href="{{ route('master-indikator.index') }}"
                                    title="Daftar Indikator"
@@ -269,7 +269,7 @@
                                     <span class="sidebar-label transition-opacity duration-200">Daftar Indikator</span>
                                 </a>
                             @endif
-                            
+
                             @if(Route::has('indikator-wilayah.index'))
                                 <a href="{{ route('indikator-wilayah.index') }}"
                                    title="Indikator Wilayah"
@@ -302,6 +302,7 @@
                                     <span class="sidebar-label transition-opacity duration-200">Hasil Identifikasi</span>
                                 </a>
                             @endif
+
                             @if(Route::has('indikator.ringkasan'))
                                 <a href="{{ route('indikator.ringkasan') }}"
                                    title="Ringkasan Indikator"
@@ -344,6 +345,19 @@
                                     <span class="sidebar-label transition-opacity duration-200">Laporan Monitoring</span>
                                 </a>
                             @endif
+
+                            {{-- [PBI-035] Start --}}
+                            @if(Route::has('pimpinan.perbandingan-target-realisasi.index'))
+                                <a href="{{ route('pimpinan.perbandingan-target-realisasi.index') }}"
+                                   title="Perbandingan Target & Realisasi"
+                                   class="sidebar-nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium {{ request()->routeIs('pimpinan.perbandingan-target-realisasi.*') ? 'is-active bg-[#527653] text-white shadow-sm' : 'text-emerald-100/90 hover:bg-white/10 hover:text-white' }}">
+                                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                                    </svg>
+                                    <span class="sidebar-label transition-opacity duration-200">Perbandingan Target &amp; Realisasi</span>
+                                </a>
+                            @endif
+                            {{-- [PBI-035] End --}}
                         </div>
                     @endif
 
@@ -440,6 +454,7 @@
                             </a>
                         </div>
                     @endif
+
                     <!-- MENU AKUN SAYA (SEMUA ROLE) -->
                     <div class="space-y-1 pt-2 border-t border-white/10 nav-group-animate" style="animation-delay: 0.28s;">
                         <p class="sidebar-section-title px-3 text-[10px] font-semibold text-emerald-200/60 uppercase tracking-wider mb-2 transition-opacity duration-200">
