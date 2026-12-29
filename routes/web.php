@@ -17,6 +17,7 @@ use App\Http\Controllers\IndikatorController;
 use App\Http\Controllers\DataWilayahFsvaController;
 use App\Http\Controllers\PerencanaanProgramController;
 use App\Http\Controllers\RealisasiProgramController;
+use App\Http\Controllers\PerbandinganTargetRealisasiController;
 
 Route::get('/', function () {
     $tahunTerbaru = \App\Models\HasilIkp::max('tahun') ?? date('Y');
@@ -416,6 +417,9 @@ Route::middleware(['auth', 'role:2,4,5'])->group(function () {
         ->name('laporan-monitoring.export-pdf');
     Route::get('/laporan-monitoring/export-excel', [\App\Http\Controllers\LaporanMonitoringController::class, 'exportExcel'])
         ->name('laporan-monitoring.export-excel');
+
+    Route::get('/pimpinan/perbandingan-target-realisasi', [PerbandinganTargetRealisasiController::class, 'index'])
+        ->name('pimpinan.perbandingan-target-realisasi.index');
 });
 
 Route::middleware(['auth', 'role:1,2,3,4'])->group(function () {
@@ -424,7 +428,7 @@ Route::middleware(['auth', 'role:1,2,3,4'])->group(function () {
 
     Route::get('/visualisasi-prioritas/data', [VisualisasiController::class, 'data'])
         ->name('visualisasi.data');
-    
+
     Route::get('/visualisasi-prioritas/wilayah/{wilayah}', [VisualisasiController::class, 'detailWilayah'])
-        ->name('visualisasi-prioritas.wilayah.detail');
+        ->name('visualisasi.wilayah.detail');
 });
