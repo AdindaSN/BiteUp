@@ -59,8 +59,8 @@
                         class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed focus:outline-none focus:border-[#315B46] transition">
                     <option value="">-- Pilih Provinsi --</option>
                     @foreach($daftarProvinsi as $prov)
-                        <option value="{{ $prov->id_wilayah }}" {{ old('parent_id') == $prov->id_wilayah ? 'selected' : '' }}>
-                            {{ $prov->provinsi }} (Kode: {{ $prov->kode_wilayah }})
+                        <option value="{{ $prov }}" {{ old('parent_id') == $prov ? 'selected' : '' }}>
+                            {{ $prov }}
                         </option>
                     @endforeach
                 </select>
@@ -107,7 +107,7 @@
                 @enderror
             </div>
 
-            <!-- DATA TERBARU (TETAP 2025) -->
+            <!-- DATA TERBARU -->
             <div>
                 <label for="tahun" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
                     Data Terbaru (Tahun) <span class="text-red-500">*</span>
