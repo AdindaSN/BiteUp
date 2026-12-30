@@ -104,16 +104,12 @@ class WilayahController extends Controller
 
     private function getProvinsiIndukList($excludeId = null)
     {
-        $query = Wilayah::where(function ($q) {
-            $q->whereNull('kabupaten_kota')
-              ->orWhere('kabupaten_kota', '');
-        })->orderBy('provinsi');
-
-        if ($excludeId) {
-            $query->where('id_wilayah', '!=', $excludeId);
-        }
-
-        return $query->get();
+        return Wilayah::select('provinsi')
+            ->whereNotNull('provinsi')
+            ->where('provinsi', '!=', '')
+            ->distinct()
+            ->orderBy('provinsi', 'asc')
+            ->pluck('provinsi');
     }
 
     private function validateWilayah(Request $request, $ignoreId = null): array
@@ -164,29 +160,7 @@ class WilayahController extends Controller
                     }
                 },
             ],
-            'parent_id' => [
-                'nullable',
-                'required_if:level,2',
-                function ($attribute, $value, $fail) use ($request, $ignoreId) {
-                    if ((string) $request->input('level') === '2') {
-                        if ($ignoreId && (int) $value === (int) $ignoreId) {
-                            $fail('Wilayah tidak dapat menjadi induk bagi dirinya sendiri.');
-                            return;
-                        }
-
-                        $parent = Wilayah::where('id_wilayah', $value)
-                            ->where(function ($q) {
-                                $q->whereNull('kabupaten_kota')
-                                  ->orWhere('kabupaten_kota', '');
-                            })
-                            ->first();
-
-                        if (!$parent) {
-                            $fail('Provinsi induk yang dipilih tidak valid.');
-                        }
-                    }
-                },
-            ],
+            'parent_id' => ['nullable', 'required_if:level,2', 'string'],
             'tahun' => ['required', 'integer', 'min:2020', 'max:2100'],
         ], [
             'level.required' => 'Jenis wilayah wajib dipilih.',
@@ -211,13 +185,18 @@ class WilayahController extends Controller
             ];
         }
 
-        $parent = Wilayah::findOrFail($validated['parent_id']);
+        $parent = Wilayah::where('provinsi', $validated['parent_id'])
+            ->where(function ($q) {
+                $q->whereNull('kabupaten_kota')
+                  ->orWhere('kabupaten_kota', '');
+            })
+            ->first();
 
         return [
             'kode_wilayah' => $validated['kode_wilayah'],
-            'provinsi' => $parent->provinsi,
+            'provinsi' => $validated['parent_id'],
             'kabupaten_kota' => $validated['nama_wilayah'],
-            'parent_id' => $parent->id_wilayah,
+            'parent_id' => $parent?->id_wilayah,
             'tahun' => (int) date('Y'),
         ];
     }
