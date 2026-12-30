@@ -286,6 +286,7 @@ class PerencanaanProgramController extends Controller
         $userId = Auth::id() ?? $program->id_user;
 
         DB::transaction(function () use ($program, $namaProgram, $userId) {
+            ProgramSasaran::where('id_program', $program->id_program)->delete();
             $program->delete();
             $this->catatAuditLog($userId, 'DELETE', "Menghapus rencana program: {$namaProgram}");
         });
