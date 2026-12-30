@@ -65,8 +65,8 @@
                         class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed focus:outline-none focus:border-[#315B46] transition">
                     <option value="">-- Pilih Provinsi --</option>
                     @foreach($daftarProvinsi as $prov)
-                        <option value="{{ $prov->id_wilayah }}" {{ old('parent_id', $wilayah->parent_id) == $prov->id_wilayah ? 'selected' : '' }}>
-                            {{ $prov->provinsi }} (Kode: {{ $prov->kode_wilayah }})
+                        <option value="{{ $prov }}" {{ old('parent_id', $wilayah->provinsi) == $prov ? 'selected' : '' }}>
+                            {{ $prov }}
                         </option>
                     @endforeach
                 </select>
